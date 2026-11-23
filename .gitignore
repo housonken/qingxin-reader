@@ -1,0 +1,49 @@
+# 下载依赖、编译和打包产物
+/.cache/
+/artifacts/
+/.release-deps/
+/.release-tools/
+**/bin/
+**/obj/
+*.exe
+*.dll
+*.pdb
+*.ico
+*.nupkg
+*.zip
+*.tmp
+*.log
+
+# 本机配置、阅读进度和缓存
+/.QingYue-test-*/
+**/QingYueImageViewer/
+**/AppData/
+**/WebView2/
+**/*.WebView2/
+**/settings.json
+**/settings.json.*
+**/*.local.json
+**/*.bak
+/.vs/
+/.vscode/
+/.idea/
+*.user
+*.suo
+.venv/
+node_modules/
+__pycache__/
+
+# 凭据和签名材料
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+hosts.yml
+
+# 测试文档和图片由源码生成
+/tests/test-fixtures/*
+!/tests/test-fixtures/reader/
+/tests/test-fixtures/reader/*
+!/tests/test-fixtures/reader/轻阅测试文本.txt
