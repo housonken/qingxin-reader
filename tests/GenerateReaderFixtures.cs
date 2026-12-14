@@ -18,6 +18,7 @@ internal static class GenerateReaderFixtures
         Directory.CreateDirectory(images);
         WritePdf(Path.Combine(reader, "轻阅测试文档.pdf"));
         WriteEpub(Path.Combine(reader, "轻阅测试电子书.epub"));
+        WriteEpub(Path.Combine(reader, "多页章节.epub"), true);
         WriteImage(Path.Combine(images, "测试 图片 #1.jpg"), 640, 820, Color.SteelBlue, ImageFormat.Jpeg);
         WriteImage(Path.Combine(images, "图标 (PNG).png"), 144, 200, Color.DarkSlateGray, ImageFormat.Png);
 
@@ -74,7 +75,7 @@ internal static class GenerateReaderFixtures
         }
     }
 
-    private static void WriteEpub(string path)
+    private static void WriteEpub(string path, bool multiPage = false)
     {
         if (File.Exists(path)) File.Delete(path);
         using (FileStream stream = File.Create(path))
@@ -84,7 +85,22 @@ internal static class GenerateReaderFixtures
             Add(archive, "META-INF/container.xml", "<?xml version=\"1.0\"?><container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\" version=\"1.0\"><rootfiles><rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>");
             Add(archive, "OEBPS/content.opf", "<?xml version=\"1.0\" encoding=\"utf-8\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">qingyue-test</dc:identifier><dc:title>轻阅测试电子书</dc:title><dc:language>zh-CN</dc:language></metadata><manifest><item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/><item id=\"c1\" href=\"ch1.xhtml\" media-type=\"application/xhtml+xml\"/><item id=\"c2\" href=\"ch2.xhtml\" media-type=\"application/xhtml+xml\"/><item id=\"css\" href=\"style.css\" media-type=\"text/css\"/></manifest><spine><itemref idref=\"c1\"/><itemref idref=\"c2\"/></spine></package>");
             Add(archive, "OEBPS/nav.xhtml", "<!doctype html><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>目录</title></head><body><nav><ol><li><a href=\"ch1.xhtml\">第一章 开始</a></li><li><a href=\"ch2.xhtml\">第二章 继续</a></li></ol></nav></body></html>");
-            Add(archive, "OEBPS/style.css", "body{font-family:sans-serif} h1{color:#284b8f}");
+            Add(archive, "OEBPS/style.css", "body{font-family:sans-serif} h1{color:#284b8f} #mixed em{font-family:Arial!important}");
+            if (multiPage)
+            {
+                for (int chapter = 1; chapter <= 2; chapter++)
+                {
+                    StringBuilder html = new StringBuilder(chapter == 1 ? "<!doctype html>" : "<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+                    html.Append("<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>章节</title><link rel=\"stylesheet\" href=\"style.css\"/></head><body>");
+                    html.Append("<h1>第" + chapter + "章</h1>");
+                    html.Append("<div id=\"mixed\"><span style=\"font-family:sans-serif!important\">中英文混排</span> <em>Reading 2026</em></div>");
+                    for (int i = 1; i <= 72; i++)
+                        html.Append("<p id=\"line" + i + "\">段落 " + chapter + "－<span>" + i + "</span>。窗外的阳光落在书页上，风吹动树梢，远处的钟声传来。</p>");
+                    html.Append("<a href=\"ch1.xhtml#line30\">返回第一章</a></body></html>");
+                    Add(archive, "OEBPS/ch" + chapter + ".xhtml", html.ToString());
+                }
+                return;
+            }
             Add(archive, "OEBPS/ch1.xhtml", "<!doctype html><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>第一章 开始</title><link rel=\"stylesheet\" href=\"style.css\"/></head><body><h1>第一章 开始</h1><p>这是轻阅 EPUB 阅读测试。关键词：星海。</p><p>用于验证上下滚动、左右翻页、目录和全文搜索。</p></body></html>");
             Add(archive, "OEBPS/ch2.xhtml", "<!doctype html><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>第二章 继续</title><link rel=\"stylesheet\" href=\"style.css\"/></head><body><h1>第二章 继续</h1><p>第二章正文内容。关键词：月光。</p><p>阅读进度应当能够保存。</p></body></html>");
         }

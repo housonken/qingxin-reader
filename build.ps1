@@ -1,6 +1,6 @@
 #Requires -Version 7.2
 [CmdletBinding()]
-param()
+param([switch]$SystemFontsOnly)
 
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
@@ -21,6 +21,31 @@ $downloads = Join-Path $cache 'deps'
 $stage = Join-Path $cache ('build-' + [guid]::NewGuid().ToString('N'))
 $package = Join-Path $stage 'package'
 $output = Join-Path $root 'artifacts'
+if ($SystemFontsOnly) {
+    # Keep the system-font archive separate from builds with an embedded font.
+    $output = Join-Path $cache 'test-artifacts'
+} else {
+    $fontFiles = @('FZNewKai.ttf','FZNewKai.otf') |
+        ForEach-Object { Join-Path $root ".release-deps\$_" } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
+    if (@($fontFiles).Count -ne 1) {
+        throw '构建公开版请使用 ./build.ps1 -SystemFontsOnly。内置字体的版本需要一份获准随阅读器分发的 .release-deps\FZNewKai.ttf 或 FZNewKai.otf。'
+    }
+    $fontFile = Get-Item -LiteralPath $fontFiles
+    Add-Type -AssemblyName System.Drawing
+    $collection = [System.Drawing.Text.PrivateFontCollection]::new()
+    try {
+        $collection.AddFontFile($fontFile.FullName)
+        $families = $collection.Families
+        $names = foreach ($family in $families) { $family.GetName(2052); $family.GetName(1033) }
+        if ($families.Count -ne 1 -or !($names -match '^(方正新楷|FZ(XinKai|NewKai|XKT))')) {
+            throw '字体内部名称与方正新楷体不符，未生成正式包。'
+        }
+    } finally {
+        foreach ($family in $families) { $family.Dispose() }
+        $collection.Dispose()
+    }
+}
 New-Item -ItemType Directory -Force -Path $downloads, $package, $output | Out-Null
 
 function Get-PinnedArchive([string]$Url, [string]$Sha256) {
@@ -66,10 +91,12 @@ $compileArgs = @(
     '/reference:System.dll', '/reference:System.Core.dll', '/reference:System.Drawing.dll'
     '/reference:System.IO.Compression.dll', '/reference:System.Windows.Forms.dll'
     '/reference:System.Web.Extensions.dll', '/reference:System.Xml.dll', '/reference:System.Xml.Linq.dll'
-    '/reference:Microsoft.VisualBasic.dll'
     "/reference:$webCore", "/reference:$webForms"
     $program
 )
+if (!$SystemFontsOnly) {
+    $compileArgs += "/resource:$($fontFile.FullName),QingYueViewer.$($fontFile.Name)"
+}
 & $compiler @compileArgs
 if ($LASTEXITCODE -ne 0) { throw '编译轻心阅读器失败。' }
 

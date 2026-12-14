@@ -129,10 +129,20 @@ function Test-WindowCycles {
             $after=$null
             for ($i=0;$i -lt $count;$i++) {
                 Read-Viewer $reader "$button.click()" | Out-Null
-                Wait-Viewer $reader "$button.textContent==='⊠'"
+                Wait-Viewer $reader "$button.textContent==='⊠' && $button.offsetHeight===0"
                 $full=Get-NativeWindow $reader
                 switch ($i % 4) {
-                    0 { Read-Viewer $reader "$button.click()" | Out-Null }
+                    0 {
+                        $surface=switch($kind){
+                            Image { 'continuousWrap' }
+                            Pdf { 'pdfContinuous' }
+                            Book { 'bookScroll.querySelector("iframe").contentDocument.body' }
+                        }
+                        Wait-Viewer $reader $spec.Ready
+                        Read-Viewer $reader "$surface.click()" | Out-Null
+                        Wait-Viewer $reader "$button.offsetHeight>0"
+                        Read-Viewer $reader "$button.click()" | Out-Null
+                    }
                     1 {
                         if ($kind -eq 'Book') { Wait-Viewer $reader $spec.Ready }
                         Dispatch-PageKey $reader 'Escape' -InBook:($kind -eq 'Book')
@@ -140,7 +150,7 @@ function Test-WindowCycles {
                     2 { Dispatch-PageKey $reader 'F11' }
                     3 { Dispatch-PageKey $reader 'f' }
                 }
-                Wait-Viewer $reader "$button.textContent==='⛶'"
+                Wait-Viewer $reader "$button.textContent==='⛶' && $button.offsetHeight>0"
                 $after=Get-NativeWindow $reader
                 if ($full.Caption -or !$after.Caption -or $after.Maximized -or (Get-RectKey $after) -ne $initial) { break }
                 $completed++
@@ -166,8 +176,10 @@ function Test-WindowCycles {
         Wait-Viewer $reader $modules.Book.Ready
         $before=Get-NativeWindow $reader
         Read-Viewer $reader 'document.getElementById("bookFullscreen").click()' | Out-Null
-        Wait-Viewer $reader 'document.getElementById("bookFullscreen").textContent==="⊠"'
+        Wait-Viewer $reader 'bookFullscreen.textContent==="⊠"&&bookFullscreen.offsetHeight===0'
         $full=Get-NativeWindow $reader
+        Read-Viewer $reader 'bookScroll.querySelector("iframe").contentDocument.body.click()' | Out-Null
+        Wait-Viewer $reader 'bookFullscreen.offsetHeight>0'
         Read-Viewer $reader 'document.getElementById("bookFullscreen").click()' | Out-Null
         Wait-Viewer $reader 'document.getElementById("bookFullscreen").textContent==="⛶"'
         $after=Get-NativeWindow $reader
@@ -213,7 +225,8 @@ function Test-Toolbar {
 
 function Test-BrandAndLegacy {
     $meta=(Get-Item -LiteralPath $exe).VersionInfo
-    Assert-Test 'Windows file metadata and EXE name' ($meta.FileVersion -eq '2.0.1.0' -and $meta.FileDescription -eq '轻心阅读器' -and $meta.ProductName -eq '轻心阅读器' -and (Split-Path -Leaf $exe) -eq '轻心阅读器.exe') @{
+    $manifest = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $exe) '使用说明.txt') -TotalCount 1
+    Assert-Test 'Windows file metadata and EXE name' ($manifest -ceq "轻心阅读器 $($meta.FileVersion)" -and $meta.FileDescription -eq '轻心阅读器' -and $meta.ProductName -eq '轻心阅读器' -and (Split-Path -Leaf $exe) -eq '轻心阅读器.exe') @{
         Product=$meta.ProductName;Description=$meta.FileDescription;Version=$meta.FileVersion
     }
     $profile=New-ViewerProfile 'legacy'

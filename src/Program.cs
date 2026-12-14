@@ -15,15 +15,14 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Xml;
 using System.Xml.Linq;
-using Microsoft.VisualBasic.FileIO;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle(QingYueViewer.Program.DisplayName)]
 [assembly: AssemblyProduct(QingYueViewer.Program.DisplayName)]
 [assembly: AssemblyDescription("简洁轻量的本地图片、PDF 与电子书阅读器")]
-[assembly: AssemblyVersion("2.0.1.0")]
-[assembly: AssemblyFileVersion("2.0.1.0")]
+[assembly: AssemblyVersion("2.0.3.2")]
+[assembly: AssemblyFileVersion("2.0.3.2")]
 
 namespace QingYueViewer
 {
@@ -48,11 +47,15 @@ namespace QingYueViewer
     internal sealed class ViewerForm : Form
     {
         private const string InterfaceUrl = "https://qingyue-app.example/index.html";
+        private const string NewKaiUrl = "https://qingyue-app.example/fonts/new-kai";
+        private static readonly string NewKaiResource = Assembly.GetExecutingAssembly().GetManifestResourceNames()
+            .FirstOrDefault(name => name == "QingYueViewer.FZNewKai.ttf" || name == "QingYueViewer.FZNewKai.otf");
         // Keep the existing profile when the executable and its display name change.
         private const string AppDataFolderName = "QingYueImageViewer";
         private readonly WebView2 browser;
         private readonly JavaScriptSerializer json;
         private readonly string settingsPath;
+        private readonly string userNewKaiPath;
         private readonly string settingsMutexName;
         private readonly HashSet<string> allowedImagePaths;
         private readonly Dictionary<string, string> imageRequestPaths;
@@ -97,6 +100,7 @@ namespace QingYueViewer
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 AppDataFolderName,
                 "settings.json");
+            userNewKaiPath = Path.Combine(Path.GetDirectoryName(settingsPath), "Fonts", "FZXKTJW.TTF");
             using (SHA256 hash = SHA256.Create())
             {
                 byte[] key = hash.ComputeHash(Encoding.UTF8.GetBytes(settingsPath.ToUpperInvariant()));
@@ -185,6 +189,27 @@ namespace QingYueViewer
             }
         }
 
+        private static string[] InstalledReadingFonts()
+        {
+            HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var installed = new System.Drawing.Text.InstalledFontCollection())
+            {
+                foreach (FontFamily family in installed.Families)
+                {
+                    using (family)
+                    {
+                        try
+                        {
+                            names.Add(family.GetName(1033));
+                            names.Add(family.GetName(2052));
+                        }
+                        catch (ArgumentException) { } // Some fonts have no localized family name.
+                    }
+                }
+            }
+            return names.ToArray();
+        }
+
         private async void WebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             if (!string.Equals(e.Source, InterfaceUrl, StringComparison.Ordinal)) return;
@@ -197,7 +222,8 @@ namespace QingYueViewer
                 if (action == "ready")
                 {
                     RestoreWindowSettings();
-                    Send(new { type = "ready", settings = settings });
+                    Send(new { type = "ready", settings = settings, fonts = InstalledReadingFonts(),
+                        newKaiUrl = NewKaiResource != null || File.Exists(userNewKaiPath) ? NewKaiUrl : null });
                     if (!string.IsNullOrWhiteSpace(initialPath) && (File.Exists(initialPath) || Directory.Exists(initialPath)))
                         await OpenPathsAsync(new[] { initialPath });
                 }
@@ -208,10 +234,6 @@ namespace QingYueViewer
                 else if (action == "closeFolder")
                 {
                     CloseFolder();
-                }
-                else if (action == "deleteFile")
-                {
-                    DeleteFile(GetString(message, "path"));
                 }
                 else if (action == "saveSettings")
                 {
@@ -288,17 +310,18 @@ namespace QingYueViewer
 
         private async Task LoadFolderAsync(string folder, bool restorePosition)
         {
-            string fullFolder = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string fullFolder = new DirectoryInfo(folder).FullName;
             if (!Directory.Exists(fullFolder)) return;
 
-            selectedFolder = fullFolder;
-            UpdateSettings(values => values["lastFolder"] = fullFolder);
-
-            List<string> paths = Directory
-                .EnumerateFiles(selectedFolder, "*", System.IO.SearchOption.TopDirectoryOnly)
-                .Where(IsSupportedImage)
-                .ToList();
-            await LoadImagePathsAsync(paths, GetFolderDisplayName(selectedFolder), null, false, restorePosition);
+            try
+            {
+                List<string> paths = Directory
+                    .EnumerateFiles(fullFolder, "*", System.IO.SearchOption.TopDirectoryOnly)
+                    .Where(IsSupportedImage)
+                    .ToList();
+                await LoadImagePathsAsync(paths, fullFolder, GetFolderDisplayName(fullFolder), null, false, restorePosition);
+            }
+            catch (Exception ex) { Send(new { type = "error", message = "无法打开文件夹：" + ex.Message }); }
         }
 
         private async void ViewerDragDrop(object sender, DragEventArgs e)
@@ -365,60 +388,56 @@ namespace QingYueViewer
             }
 
             long documentBatch = ++documentBatchId;
-            if (activeDocumentPath != null)
+            string token = Guid.NewGuid().ToString("N");
+            string kind = Path.GetExtension(fullPath).Substring(1).ToLowerInvariant();
+            List<object> chapters = null;
+            // Keep the previous book and its progress token valid until the new book is readable.
+            if (kind != "pdf")
             {
-                await FlushDocumentProgressAsync();
+                try
+                {
+                    chapters = await Task.Run(delegate
+                    {
+                        return kind == "txt" ? ReadTextBook(fullPath) : ReadEpubBook(fullPath, token);
+                    });
+                }
+                catch (Exception ex)
+                {
+                    if (documentBatch == documentBatchId && !flushingOnClose)
+                        Send(new { type = "error", message = "无法打开电子书：" + ex.Message });
+                    return;
+                }
                 if (documentBatch != documentBatchId || flushingOnClose) return;
             }
+            await FlushDocumentProgressAsync();
+            if (documentBatch != documentBatchId || flushingOnClose) return;
             settings = LoadSettings();
             CloseFolderSilently();
             activeDocumentPath = fullPath;
-            activeDocumentToken = Guid.NewGuid().ToString("N");
-            string documentToken = activeDocumentToken;
-            string extension = Path.GetExtension(fullPath).ToLowerInvariant();
+            activeDocumentToken = token;
+            activeDocumentKind = kind;
             object progress = GetDocumentProgress(fullPath);
-            if (extension == ".pdf")
+            if (kind == "pdf")
             {
-                activeDocumentKind = "pdf";
                 Send(new
                 {
                     type = "pdfLoaded",
                     name = Path.GetFileName(fullPath),
                     path = fullPath,
-                    token = documentToken,
-                    url = "https://qingyue-app.example/document/" + documentToken + "/file.pdf",
+                    token = token,
+                    url = "https://qingyue-app.example/document/" + token + "/file.pdf",
                     progress = progress
-                });
-            }
-            else if (extension == ".txt")
-            {
-                activeDocumentKind = "txt";
-                List<object> chapters = await Task.Run(delegate { return ReadTextBook(fullPath); });
-                if (documentBatch != documentBatchId) return;
-                Send(new
-                {
-                    type = "bookLoaded",
-                    kind = "txt",
-                    name = Path.GetFileNameWithoutExtension(fullPath),
-                    path = fullPath,
-                    token = documentToken,
-                    chapters = chapters,
-                    progress = progress,
-                    preferences = GetBookPreferences()
                 });
             }
             else
             {
-                activeDocumentKind = "epub";
-                List<object> chapters = await Task.Run(delegate { return ReadEpubBook(fullPath, documentToken); });
-                if (documentBatch != documentBatchId) return;
                 Send(new
                 {
                     type = "bookLoaded",
-                    kind = "epub",
+                    kind = kind,
                     name = Path.GetFileNameWithoutExtension(fullPath),
                     path = fullPath,
-                    token = documentToken,
+                    token = token,
                     chapters = chapters,
                     progress = progress,
                     preferences = GetBookPreferences()
@@ -546,7 +565,7 @@ namespace QingYueViewer
                 string fullPath = Path.GetFullPath(inputPath);
                 if (Directory.Exists(fullPath))
                 {
-                    folders.Add(fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    folders.Add(fullPath);
                     imagePaths.AddRange(Directory
                         .EnumerateFiles(fullPath, "*", System.IO.SearchOption.TopDirectoryOnly)
                         .Where(IsSupportedImage));
@@ -569,20 +588,10 @@ namespace QingYueViewer
                 return;
             }
 
-            if (folders.Count == 1 && input.Count == 1)
-            {
-                selectedFolder = folders[0];
-                UpdateSettings(values => values["lastFolder"] = folders[0]);
-            }
-            else
-            {
-                selectedFolder = Path.GetDirectoryName(imagePaths[0]);
-            }
-
-            string label = folders.Count == 1 && input.Count == 1
-                ? GetFolderDisplayName(folders[0])
-                : "已拖入 " + imagePaths.Count + " 张图片";
-            await LoadImagePathsAsync(imagePaths, label, firstImage, firstImage != null, false);
+            bool oneFolder = folders.Count == 1 && input.Count == 1;
+            string folder = oneFolder ? folders[0] : Path.GetDirectoryName(imagePaths[0]);
+            string label = oneFolder ? GetFolderDisplayName(folder) : "已拖入 " + imagePaths.Count + " 张图片";
+            await LoadImagePathsAsync(imagePaths, folder, label, firstImage, firstImage != null, false);
         }
 
         private async Task ResolveWebDroppedPathsAsync(int count)
@@ -646,6 +655,7 @@ namespace QingYueViewer
 
         private async Task LoadImagePathsAsync(
             IEnumerable<string> sourcePaths,
+            string folder,
             string label,
             string initialPath,
             bool openSingle,
@@ -653,14 +663,6 @@ namespace QingYueViewer
         {
             long documentBatch = ++documentBatchId;
             long batchId = ++imageBatchId;
-            if (activeDocumentPath != null)
-            {
-                await FlushDocumentProgressAsync();
-                if (batchId != imageBatchId || documentBatch != documentBatchId || flushingOnClose) return;
-            }
-            activeDocumentPath = null;
-            activeDocumentKind = null;
-            activeDocumentToken = null;
             List<FileInfo> imageFiles = sourcePaths
                 .Where(path => File.Exists(path) && IsSupportedImage(path))
                 .Select(path => new FileInfo(Path.GetFullPath(path)))
@@ -681,7 +683,14 @@ namespace QingYueViewer
                 return result;
             });
 
-            if (batchId != imageBatchId) return;
+            if (batchId != imageBatchId || documentBatch != documentBatchId || flushingOnClose) return;
+            await FlushDocumentProgressAsync();
+            if (batchId != imageBatchId || documentBatch != documentBatchId || flushingOnClose) return;
+            activeDocumentPath = null;
+            activeDocumentKind = null;
+            activeDocumentToken = null;
+            selectedFolder = folder;
+            UpdateSettings(values => values["lastFolder"] = folder);
             lock (imageRequestLock)
             {
                 imageRequestPaths.Clear();
@@ -755,6 +764,16 @@ namespace QingYueViewer
                     if (requestPath == "/" || requestPath.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
                     {
                         e.Response = CreateLocalResponse(Encoding.UTF8.GetBytes(ReadEmbeddedHtml()), 200, "OK", "text/html; charset=utf-8", null);
+                    }
+                    else if (e.ResourceContext == CoreWebView2WebResourceContext.Font && e.Request.Uri == NewKaiUrl
+                        && (NewKaiResource != null || File.Exists(userNewKaiPath)))
+                    {
+                        // A private font in the user's profile stays outside the executable and ZIP.
+                        Stream font = NewKaiResource != null
+                            ? Assembly.GetExecutingAssembly().GetManifestResourceStream(NewKaiResource)
+                            : File.OpenRead(userNewKaiPath);
+                        e.Response = webEnvironment.CreateWebResourceResponse(font, 200, "OK",
+                            "Content-Type: " + GetContentType(NewKaiResource ?? userNewKaiPath) + "\r\nCache-Control: no-store\r\n");
                     }
                     else if (requestPath.StartsWith("/pdfjs/", StringComparison.OrdinalIgnoreCase))
                     {
@@ -850,7 +869,7 @@ namespace QingYueViewer
                 using (FileStream stream = new FileStream(epubPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 using (ZipArchive archive = new ZipArchive(stream, ZipArchiveMode.Read, false))
                 {
-                    ZipArchiveEntry entry = archive.Entries.FirstOrDefault(item => item.FullName.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+                    ZipArchiveEntry entry = FindEpubEntry(archive, normalized);
                     if (entry == null) return null;
                     using (Stream entryStream = entry.Open())
                     using (MemoryStream memory = new MemoryStream())
@@ -1100,14 +1119,18 @@ namespace QingYueViewer
             {
                 try
                 {
-                    XDocument nav = ParseEpubXml(ReadZipText(archive, navigation.EntryPath));
+                    string markup = ReadZipText(archive, navigation.EntryPath);
+                    XDocument nav = ParseEpubXml(Regex.Replace(markup, @"<!doctype\s+html\s*>", "", RegexOptions.IgnoreCase));
                     string navDirectory = GetArchiveDirectory(navigation.EntryPath);
-                    foreach (XElement anchor in nav.Descendants().Where(node => node.Name.LocalName == "a"))
+                    XElement toc = nav.Descendants().FirstOrDefault(node => node.Name.LocalName == "nav"
+                        && GetAttribute(node, "type").Split(' ').Contains("toc"));
+                    foreach (XElement anchor in (toc ?? nav.Root).Descendants().Where(node => node.Name.LocalName == "a"))
                     {
                         string href = GetAttribute(anchor, "href");
                         string title = NormalizeWhitespace(anchor.Value);
-                        if (!string.IsNullOrWhiteSpace(href) && !string.IsNullOrWhiteSpace(title))
-                            titles[CombineArchivePath(navDirectory, href)] = title;
+                        string path = CombineArchivePath(navDirectory, href);
+                        if (!string.IsNullOrWhiteSpace(href) && !string.IsNullOrWhiteSpace(title) && !titles.ContainsKey(path))
+                            titles[path] = title;
                     }
                 }
                 catch { }
@@ -1125,7 +1148,8 @@ namespace QingYueViewer
                         XElement label = point.Descendants().FirstOrDefault(node => node.Name.LocalName == "text");
                         if (content == null || label == null) continue;
                         string source = GetAttribute(content, "src");
-                        if (!string.IsNullOrWhiteSpace(source)) titles[CombineArchivePath(directory, source)] = NormalizeWhitespace(label.Value);
+                        string path = CombineArchivePath(directory, source);
+                        if (!string.IsNullOrWhiteSpace(source) && !titles.ContainsKey(path)) titles[path] = NormalizeWhitespace(label.Value);
                     }
                 }
                 catch { }
@@ -1133,10 +1157,15 @@ namespace QingYueViewer
             return titles;
         }
 
+        private static ZipArchiveEntry FindEpubEntry(ZipArchive archive, string name)
+        {
+            return archive.GetEntry(name) ?? archive.Entries.FirstOrDefault(item => item.FullName.Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
+
         private static string ReadZipText(ZipArchive archive, string entryPath)
         {
             string normalized = NormalizeArchivePath(entryPath);
-            ZipArchiveEntry entry = archive.Entries.FirstOrDefault(item => item.FullName.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+            ZipArchiveEntry entry = FindEpubEntry(archive, normalized);
             if (entry == null) throw new InvalidDataException("EPUB 缺少资源：" + normalized);
             using (Stream stream = entry.Open())
             using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true)) return reader.ReadToEnd();
@@ -1169,7 +1198,7 @@ namespace QingYueViewer
 
         private static string CombineArchivePath(string directory, string relative)
         {
-            string cleanRelative = WebUtility.UrlDecode((relative ?? string.Empty).Split('#')[0].Split('?')[0]).Replace('\\', '/');
+            string cleanRelative = Uri.UnescapeDataString((relative ?? string.Empty).Split('#')[0].Split('?')[0]).Replace('\\', '/');
             return NormalizeArchivePath(directory + cleanRelative);
         }
 
@@ -1199,8 +1228,9 @@ namespace QingYueViewer
 
         private static string ExtractPlainText(string html)
         {
-            string value = Regex.Replace(html ?? string.Empty, @"<(script|style)[^>]*>.*?</\1>", " ", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            value = Regex.Replace(value, @"<[^>]+>", " ");
+            string value = Regex.Replace(html ?? string.Empty, @"<(head|script|style|svg)\b[^>]*>.*?</\1>", " ", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            value = Regex.Replace(value, @"</?(?:p|br|div|li|td|th|h[1-6]|section|blockquote)\b[^>]*>", " ", RegexOptions.IgnoreCase);
+            value = Regex.Replace(value, @"<[^>]+>", string.Empty);
             return NormalizeWhitespace(WebUtility.HtmlDecode(value));
         }
 
@@ -1215,38 +1245,6 @@ namespace QingYueViewer
             string trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             string name = Path.GetFileName(trimmed);
             return string.IsNullOrWhiteSpace(name) ? trimmed : name;
-        }
-
-        private void DeleteFile(string path)
-        {
-            if (!IsSafeImagePath(path))
-            {
-                Send(new { type = "error", message = "无法删除：图片不在当前文件夹中。" });
-                return;
-            }
-
-            try
-            {
-                FileSystem.DeleteFile(
-                    path,
-                    UIOption.OnlyErrorDialogs,
-                    RecycleOption.SendToRecycleBin,
-                    UICancelOption.DoNothing);
-                Send(new { type = "fileDeleted", path = path });
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex)
-            {
-                Send(new { type = "error", message = "删除失败：" + ex.Message });
-            }
-        }
-
-        private bool IsSafeImagePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(selectedFolder) || !File.Exists(path))
-                return false;
-            string fullPath = Path.GetFullPath(path);
-            return IsSupportedImage(fullPath) && allowedImagePaths.Contains(fullPath);
         }
 
         private Rectangle NormalWindowBounds()

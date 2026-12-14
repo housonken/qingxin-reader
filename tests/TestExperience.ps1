@@ -85,11 +85,11 @@ $continuousZoom = Invoke-Cdp 'Runtime.evaluate' @{
 Invoke-Cdp 'Runtime.evaluate' @{ expression = "window.chrome.webview.postMessage(JSON.stringify({action:'toggleFullscreen'}))"; returnByValue = $true } | Out-Null
 Start-Sleep -Seconds 1
 $continuousReset = Invoke-Cdp 'Runtime.evaluate' @{
-  expression = "(()=>{const w=document.getElementById('continuousWrap'),a=[...document.querySelectorAll('.continuous-image')],r=a.map(i=>i.getBoundingClientRect());return {reset:a.every((x,i)=>Math.abs(r[i].width-Math.min(x.naturalWidth,w.clientWidth))<0.1)};})()"
+  expression = "(()=>{const w=document.getElementById('continuousWrap'),a=[...document.querySelectorAll('.continuous-image')],r=a.map(i=>i.getBoundingClientRect());return {reset:a.every((x,i)=>Math.abs(r[i].width*devicePixelRatio-Math.round(Math.min(x.naturalWidth,w.clientWidth*devicePixelRatio)))<0.1)};})()"
   returnByValue = $true
 }
 
-Invoke-Cdp 'Runtime.evaluate' @{ expression = "document.querySelector('.continuous-image').click()"; returnByValue = $true } | Out-Null
+Invoke-Cdp 'Runtime.evaluate' @{ expression = "document.getElementById('fullscreenTop').click()"; returnByValue = $true } | Out-Null
 Start-Sleep -Milliseconds 300
 $continuousImmersive = Invoke-Cdp 'Runtime.evaluate' @{
   expression = "(()=>{const w=document.getElementById('continuousWrap'),r=w.getBoundingClientRect();w.dispatchEvent(new MouseEvent('mousemove',{clientX:r.right-2,clientY:r.top+20,bubbles:true}));w.dispatchEvent(new Event('scroll'));window.__qingYueScrollHeightBefore=w.scrollHeight;window.__qingYueThumbRatioBefore=w.clientHeight/w.scrollHeight;return {active:document.body.classList.contains('immersive'),toolbar:getComputedStyle(document.querySelector('.toolbar')).display,scrollbarWidth:getComputedStyle(w,'::-webkit-scrollbar').width,thumbColor:getComputedStyle(w,'::-webkit-scrollbar-thumb').backgroundColor,near:document.body.classList.contains('continuous-scrollbar-near'),scrolling:document.body.classList.contains('continuous-scrollbar-active')};})()"
@@ -120,7 +120,9 @@ $singleImmersive = Invoke-Cdp 'Runtime.evaluate' @{
   expression = "({active:document.body.classList.contains('immersive'),toolbar:getComputedStyle(document.querySelector('.toolbar')).display,bottom:getComputedStyle(document.querySelector('.single-bottom')).opacity,nav:getComputedStyle(document.querySelector('.nav')).opacity})"
   returnByValue = $true
 }
-Invoke-Cdp 'Runtime.evaluate' @{ expression = "document.getElementById('singleImage').click();window.appReceive({type:'folderLoaded',folder:'X:/synthetic/测试文件夹',files:[],settings:{mode:'continuous',sortBy:'name',ascending:true},restorePosition:false})"; returnByValue = $true } | Out-Null
+Invoke-Cdp 'Runtime.evaluate' @{ expression = "document.getElementById('singleImage').click();document.getElementById('fullscreenTop').click()"; returnByValue = $true } | Out-Null
+Start-Sleep -Milliseconds 300
+Invoke-Cdp 'Runtime.evaluate' @{ expression = "window.appReceive({type:'folderLoaded',folder:'X:/synthetic/测试文件夹',files:[],settings:{mode:'continuous',sortBy:'name',ascending:true},restorePosition:false})"; returnByValue = $true } | Out-Null
 $folderLabel = Invoke-Cdp 'Runtime.evaluate' @{
   expression = "({text:document.getElementById('folderName').textContent,title:document.getElementById('folderName').title})"
   returnByValue = $true

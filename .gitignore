@@ -3,6 +3,9 @@
 /artifacts/
 /.release-deps/
 /.release-tools/
+*.ttf
+*.otf
+*.ttc
 **/bin/
 **/obj/
 *.exe

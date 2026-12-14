@@ -174,6 +174,31 @@ function Test-Parallel {
     } finally { Stop-TestViewer $v }
 }
 
+function Click-ReadingArea($Viewer) {
+    $point = Read-Viewer $Viewer '({x:innerWidth/2,y:innerHeight/2})'
+    Move-TestPointer $Viewer 'mouseMoved' $point.x $point.y 0
+    Move-TestPointer $Viewer 'mousePressed' $point.x $point.y 1
+    Move-TestPointer $Viewer 'mouseReleased' $point.x $point.y 0
+}
+
+function Test-ToolbarCycle($Viewer,[string]$Label,[string]$Button) {
+    $bar="document.getElementById('$Button').closest('header')"
+    $shown="$bar.offsetHeight>0"
+    $hidden="$bar.offsetHeight===0"
+    $full="document.getElementById('$Button').textContent==='⊠'"
+    Click-ReadingArea $Viewer
+    Check "$Label keeps toolbar pinned in a window" (Read-Viewer $Viewer "$shown && !($full)") $null
+    Read-Viewer $Viewer "document.getElementById('$Button').click()" | Out-Null
+    Wait-Viewer $Viewer "$full && $hidden"
+    Click-ReadingArea $Viewer
+    Wait-Viewer $Viewer "$full && $shown"
+    Click-ReadingArea $Viewer
+    Wait-Viewer $Viewer "$full && $hidden"
+    Read-Viewer $Viewer 'document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}))' | Out-Null
+    Wait-Viewer $Viewer "!($full) && $shown"
+    Check "$Label hides controls on entry, toggles on click and restores on Escape" $true $null
+}
+
 function Test-Fullscreen {
     $v = Start-TestViewer $app (New-ViewerProfile 'fullscreen') $txt
     try {
@@ -184,11 +209,33 @@ function Test-Fullscreen {
         Wait-Viewer $v 'document.getElementById("bookFullscreen").textContent==="⊠"'
         Start-Sleep -Milliseconds 220
         $full = Read-Viewer $v $geometry
-        Read-Viewer $v 'document.getElementById("bookFullscreen").click()' | Out-Null
-        Wait-Viewer $v 'document.getElementById("bookFullscreen").textContent==="⛶"'
+        Click-ReadingArea $v
+        Wait-Viewer $v 'bookFullscreen.offsetHeight>0'
+        Read-Viewer $v 'bookFullscreen.click()' | Out-Null
+        Wait-Viewer $v 'bookFullscreen.textContent==="⛶"'
         Start-Sleep -Milliseconds 220
         $restored = Read-Viewer $v $geometry
         Check 'Fullscreen restores original viewport' (($full.width -ne $original.width -or $full.height -ne $original.height) -and $original.width -eq $restored.width -and $original.height -eq $restored.height) @{Original=$original;Fullscreen=$full;Restored=$restored}
+        Test-ToolbarCycle $v 'TXT scrolling' 'bookFullscreen'
+        Open-TestDrop $v @((Join-Path $fixtures 'reader\多页章节.epub'))
+        Wait-Viewer $v 'bookName.textContent==="多页章节"&&bookScroll.querySelector("iframe")?.contentDocument?.body?.innerText.includes("段落")'
+        Test-ToolbarCycle $v 'EPUB scrolling' 'bookFullscreen'
+        Read-Viewer $v 'bookPagedMode.click()' | Out-Null
+        Wait-Viewer $v 'bookPageFrame.contentDocument?.body?.innerText?.includes("段落")'
+        Test-ToolbarCycle $v 'EPUB paging' 'bookFullscreen'
+        Open-TestDrop $v @($pdf)
+        Wait-Viewer $v 'pdfContinuous.querySelector("canvas")?.width>0'
+        Test-ToolbarCycle $v 'PDF scrolling' 'pdfFullscreen'
+        Read-Viewer $v 'pdfSingleMode.click()' | Out-Null
+        Wait-Viewer $v 'pdfSingleCanvas.width>0&&pdfSingle.offsetHeight>0'
+        Test-ToolbarCycle $v 'PDF single page' 'pdfFullscreen'
+        Open-TestDrop $v $images
+        Wait-Viewer $v 'singleImage.naturalWidth>0&&single.offsetHeight>0'
+        Test-ToolbarCycle $v 'Single image' 'fullscreenTop'
+        Check 'Single image bottom bar restored on exit' (Read-Viewer $v 'getComputedStyle(document.querySelector(".single-bottom")).visibility==="visible"&&zoomReset.offsetHeight>0') $null
+        Read-Viewer $v 'continuousMode.click()' | Out-Null
+        Wait-Viewer $v 'continuous.querySelector("img")?.naturalWidth>0'
+        Test-ToolbarCycle $v 'Image scrolling' 'fullscreenTop'
     } finally { Stop-TestViewer $v }
 }
 
@@ -197,8 +244,18 @@ function Test-ImageLayout {
     try {
         Wait-Viewer $v 'document.getElementById("count").textContent==="3 张"'
         Read-Viewer $v 'document.getElementById("singleMode").click()' | Out-Null
-        $layout = Read-Viewer $v '(()=>{const bar=document.querySelector("#imageApp .toolbar");const bounds=id=>document.getElementById(id).getBoundingClientRect();return {viewport:innerWidth,dpr:devicePixelRatio,toolbar:bar.clientWidth,scrollWidth:bar.scrollWidth,fullscreenRight:bounds("fullscreenTop").right,closeFolderRight:bounds("closeFolder").right,sortWidth:bounds("sortBy").width,playWidth:bounds("slideshow").width,deleteWidth:bounds("deleteSingle").width}})()'
-        Check 'Image toolbar fits opened folder; actions stay accessible' ($layout.scrollWidth -le $layout.toolbar -and $layout.fullscreenRight -le $layout.viewport -and $layout.closeFolderRight -le $layout.viewport -and $layout.sortWidth -gt 0 -and $layout.playWidth -gt 0 -and $layout.deleteWidth -gt 0) $layout
+        $layout = Read-Viewer $v '(()=>{const bar=document.querySelector("#imageApp .toolbar");const bounds=id=>document.getElementById(id).getBoundingClientRect();return {viewport:innerWidth,dpr:devicePixelRatio,toolbar:bar.clientWidth,scrollWidth:bar.scrollWidth,fullscreenRight:bounds("fullscreenTop").right,closeFolderRight:bounds("closeFolder").right,sortWidth:bounds("sortBy").width,playWidth:bounds("slideshow").width}})()'
+        Check 'Image toolbar fits opened folder; actions stay accessible' ($layout.scrollWidth -le $layout.toolbar -and $layout.fullscreenRight -le $layout.viewport -and $layout.closeFolderRight -le $layout.viewport -and $layout.sortWidth -gt 0 -and $layout.playWidth -gt 0) $layout
+        $safe = Read-Viewer $v @'
+(()=>{
+  let prompted=false;
+  window.confirm=()=>{prompted=true;return false};
+  const noControls=!document.querySelector('#deleteTop,#deleteSingle')&&!/删除|回收站/.test(imageApp.textContent);
+  const untouched=['Delete','Backspace'].every(key=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true})));
+  return noControls&&untouched&&!prompted;
+})()
+'@
+        Check 'Image viewer has no file deletion controls or shortcuts' $safe $null
     } finally { Stop-TestViewer $v }
 }
 
@@ -222,8 +279,10 @@ function Test-Pointer {
         Wait-Viewer $v 'window.testPointerEvents.some(e=>e.type==="pointerdown")'
         Move-TestPointer $v 'mouseReleased' $center.x $center.y 0
         Wait-Viewer $v 'window.testPointerEvents.some(e=>e.type==="click")'
-        $immersive = Read-Viewer $v $isImmersive
-        Check 'Pointer click enters image immersion' $immersive (Read-Viewer $v 'window.testPointerEvents')
+        $bothVisible = 'document.querySelector("#imageApp .toolbar").offsetHeight>0 && getComputedStyle(document.querySelector(".single-bottom")).visibility==="visible"'
+        Check 'Windowed image click keeps both toolbars visible' (Read-Viewer $v $bothVisible) (Read-Viewer $v 'window.testPointerEvents')
+        Read-Viewer $v 'fullscreenTop.click()' | Out-Null
+        Wait-Viewer $v 'fullscreenTop.textContent==="⊠" && fullscreenTop.offsetWidth===0 && getComputedStyle(document.querySelector(".single-bottom")).visibility==="hidden"'
         $center = Read-Viewer $v $locate
         $before = Read-Viewer $v 'document.getElementById("singleImage").style.transform'
         Move-TestPointer $v 'mousePressed' $center.x $center.y 1
@@ -232,13 +291,15 @@ function Test-Pointer {
         Move-TestPointer $v 'mouseReleased' ($center.x+44) ($center.y+20) 0
         Wait-Viewer $v 'window.testPointerEvents.filter(e=>e.type==="pointerup").length>=2'
         $after = Read-Viewer $v 'document.getElementById("singleImage").style.transform'
-        Check 'Pointer drag still pans image without changing immersion' ($before -ne $after -and ((Read-Viewer $v $isImmersive) -eq $immersive)) @{Before=$before;After=$after}
+        Check 'Fullscreen drag pans without revealing controls' ($before -ne $after -and (Read-Viewer $v $isImmersive)) @{Before=$before;After=$after}
         $center = Read-Viewer $v $locate
         Move-TestPointer $v 'mousePressed' $center.x $center.y 1
         Wait-Viewer $v 'window.testPointerEvents.filter(e=>e.type==="pointerdown").length>=3'
         Move-TestPointer $v 'mouseReleased' $center.x $center.y 0
         Wait-Viewer $v 'window.testPointerEvents.filter(e=>e.type==="pointerup").length>=3 && window.testPointerEvents.at(-1)?.type==="click"'
-        Check 'Click after drag toggles immersion' ($immersive -and !(Read-Viewer $v $isImmersive)) (Read-Viewer $v 'window.testPointerEvents')
+        Check 'Click after drag reveals both toolbars in fullscreen' (Read-Viewer $v $bothVisible) (Read-Viewer $v 'window.testPointerEvents')
+        Read-Viewer $v 'singleActual.click()' | Out-Null
+        Wait-Viewer $v 'zoomReset.textContent==="100%" && Math.abs(singleImage.getBoundingClientRect().width*devicePixelRatio-singleImage.naturalWidth)<0.05'
         Invoke-ViewerProtocol $v 'Input.dispatchMouseEvent' @{type='mouseWheel';x=$center.x;y=$center.y;deltaX=0;deltaY=-120} | Out-Null
         Wait-Viewer $v 'document.getElementById("zoomReset").textContent==="112%"'
         Check 'Pointer-wheel zoom still reaches 112%' $true (Read-Viewer $v 'document.getElementById("zoomReset").textContent')

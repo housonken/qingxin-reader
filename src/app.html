@@ -5,147 +5,317 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>轻心阅读器</title>
   <style>
-    :root{--bg:#f5f6f8;--panel:#fff;--text:#202124;--muted:#70757a;--line:#e4e7eb;--primary:#2563eb;--primary-soft:#e8f0ff;--danger:#c9362b;--toolbar-h:64px}
+    :root{
+      --bg:#f4f6fa;--panel:#fff;--text:#1e2b40;--muted:#607089;--line:#dde3ed;
+      --primary:#285ed6;--primary-soft:#e8efff;--toolbar-h:60px;
+      --shadow:0 3px 12px #25385a0a,0 1px 3px #25385a09;
+    }
     *{box-sizing:border-box}
-    html,body{height:100%;margin:0;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif;color:var(--text);background:var(--bg);overflow:hidden}
-    button,select{font:inherit}
-    button{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:8px;height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
-    button:hover{background:#f6f8fb;border-color:#cbd1d9}
-    button:active{transform:translateY(1px)}
-    button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
-    button.primary:hover{background:#1d55ce}
-    button.icon{width:36px;padding:0;font-size:17px}
-    button.active{background:var(--primary-soft);border-color:#a9c2ff;color:#1749aa}
-    button.danger{color:var(--danger)}
-    button:disabled,select:disabled{opacity:.45;cursor:default;transform:none}
-    select{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 28px 0 10px;color:var(--text);outline:none}
-    .toolbar{height:var(--toolbar-h);display:flex;align-items:center;gap:8px;padding:0 16px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);box-shadow:0 1px 5px rgba(0,0,0,.035);position:relative;z-index:30}
-    .image-toolbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
-    .image-toolbar>button,.image-toolbar>select,.image-toolbar>.brand-mark{flex:none}
-    .image-toolbar>.folder-name{min-width:0}
-    .image-toolbar>.count{white-space:nowrap}
-    .brand{font-weight:700;font-size:17px;margin-right:4px;display:flex;align-items:center;gap:9px}
-    .brand-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(140deg,#72a1ff,#2563eb);position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-    .brand-mark:before{content:"";position:absolute;left:6px;right:6px;bottom:6px;height:10px;background:white;clip-path:polygon(0 100%,35% 34%,55% 68%,72% 46%,100% 100%);opacity:.95}
-    .separator{width:1px;height:24px;background:var(--line);margin:0 2px}
+    html,body{height:100%;margin:0;font:14px "Microsoft YaHei UI","Segoe UI",sans-serif;color:var(--text);background:var(--bg);overflow:hidden}
+    button,select,input{font:inherit;color:inherit}
+    button,select{border:1px solid var(--line);background:var(--panel);border-radius:8px;height:34px;padding:0 11px;cursor:pointer;white-space:nowrap}
+    button{display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .14s,border-color .14s,color .14s}
+    button:hover:not(:disabled),select:hover:not(:disabled){background:#f2f6fc;border-color:#bdcbe0}
+    button:active:not(:disabled){background:#e6edf9}
+    button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:500}
+    button.primary:hover:not(:disabled){background:#1c4db6;border-color:#1c4db6}
+    button.icon{width:34px;padding:0;font-size:17px}
+    button.active{background:var(--primary-soft);border-color:#b8ceff;color:#144eba}
+    :disabled{opacity:.45;cursor:default}
+    :focus-visible{outline:2px solid #4d83eb;outline-offset:2px}
+    select{padding:0 6px}
+    input{border:1px solid var(--line);border-radius:8px}
+    svg{display:block;flex:none}
+    .glyph{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+    .hidden{display:none!important}
+    .module{height:100%}
+    .toolbar{
+      height:var(--toolbar-h);display:flex;align-items:center;gap:8px;padding:0 16px;background:#fff;
+      border-bottom:1px solid var(--line);position:relative;z-index:30;overflow:auto hidden;scrollbar-width:thin;
+    }
+    .toolbar>button,.toolbar>select,.toolbar>.brand-mark,.toolbar>.count,.font-controls,.segmented,.zoom-controls{flex:none}
+    .toolbar .home-btn{border-color:transparent;color:#42536e;font-weight:500;padding:0 7px}
+    .brand-mark{width:25px;height:25px;border-radius:7px;background:linear-gradient(140deg,#72a1ff,#2563eb);position:relative}
+    .brand-mark:before{content:"";position:absolute;left:5px;right:5px;bottom:6px;height:10px;background:white;clip-path:polygon(0 100%,35% 34%,55% 68%,72% 46%,100% 100%)}
+    .separator{flex:none;width:1px;height:22px;background:var(--line);margin:0 4px}
     .spacer{flex:1}
-    .folder-name{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
-    .view{height:calc(100% - var(--toolbar-h));position:relative}
-    .empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px}
-    .empty-card{max-width:520px}
-    .empty-visual{width:112px;height:82px;margin:0 auto 22px;border:2px solid #cbd6e6;border-radius:16px;background:linear-gradient(155deg,#fff,#edf3ff);position:relative;transform:rotate(-2deg)}
-    .empty-visual:before{content:"";position:absolute;inset:18px;border-radius:8px;background:linear-gradient(145deg,#88b1ff,#4f7fe5);clip-path:polygon(0 100%,0 72%,28% 38%,48% 65%,67% 45%,100% 100%)}
-    .empty-visual:after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:#ffd45e;right:25px;top:22px}
-    .empty h1{font-size:24px;margin:0 0 10px}
-    .empty p{font-size:14px;color:var(--muted);line-height:1.8;margin:0 0 22px}
-    .continuous-wrap{height:100%;overflow-y:auto;background:#111318;scroll-behavior:smooth}
+    .folder-name,.document-name,.book-status,.single-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .folder-name,.document-name{min-width:0;max-width:240px;color:var(--muted);font-size:13px}
+    .count{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+    #count{padding-right:6px}
+    .segmented,.font-controls,.zoom-controls{display:flex;align-items:center;padding:3px;gap:2px;background:#eef2f8;border-radius:9px}
+    .segmented button,.font-controls button,.zoom-controls button{height:30px;border:0;background:none;color:#4b5d77;border-radius:6px}
+    .segmented button{gap:0}
+    .segmented button.active{color:#2058c6;background:white;box-shadow:0 1px 4px #0e336626;font-weight:600}
+    .segmented button.active:hover:not(:disabled){background:#fff}
+    .font-controls button.icon{font-size:14px}
+    #fontSize,#pdfZoomReset{min-width:24px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+    .setting-label{display:none}
+    #bookFormat[aria-expanded="true"]{color:var(--primary);background:var(--primary-soft);border-color:#b8ceff}
+    #bookSettings{display:contents}
+    #bookSettings.open #bookTypefaces{display:grid;right:54px}
+    .format-panel{
+      display:none;position:fixed;top:calc(var(--toolbar-h) - 4px);right:12px;align-items:center;
+      width:min(312px,calc(100vw - 24px));max-height:calc(100vh - var(--toolbar-h) - 8px);overflow-y:auto;
+      padding:14px 16px;gap:12px 14px;grid-template-columns:auto minmax(0,1fr);
+      background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #14284b22;
+    }
+    #bookSettings label,.setting-label{color:var(--muted);font-size:13px}
+    #bookTypefaces select{min-width:0;width:100%;padding-inline:8px}
+    #bookFontPreview{grid-column:1/-1;background:#fffefa;color:#292d34;border:1px solid #ebe7da;border-radius:8px;
+      text-align:center;font-size:20px;line-height:1.6;padding:10px 4px;overflow-wrap:anywhere}
+    #bookFontReset{grid-column:1/-1;justify-self:end;color:var(--primary);padding:0 3px;border:0;font-size:13px;height:24px}
+    #bookFormat{order:1}
+    #bookFullscreen{order:2}
+    #pdfZoomReset{width:52px;padding:0}
+    #pdfPageTotal{margin-right:8px}
+    .compact-input{width:52px;height:34px;text-align:center;font-variant-numeric:tabular-nums}
+    .toolbar .full-btn{font-size:20px;margin-left:2px}
+    .toolbar .full-btn:focus-visible{outline-offset:-3px}
+    /* Start and empty states */
+    .home,.empty,.reader-empty{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;overflow:auto;padding:32px}
+    .home{background:radial-gradient(ellipse at 50% 5%,#fff 5%,#f4f7fc 65%,#eef3fb)}
+    .home-inner{width:min(920px,100%);margin:auto}
+    .home-heading{margin-bottom:36px}
+    .home-heading h1{display:flex;justify-content:center;align-items:center;gap:12px;font-size:31px;letter-spacing:1px;margin:0 0 14px}
+    .home-logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#78a9ff,#245ddb);box-shadow:0 6px 15px #255ad329;position:relative}
+    .home-logo:after{content:"";position:absolute;inset:12px 9px 10px;background:white;clip-path:polygon(0 100%,0 70%,28% 34%,49% 67%,67% 44%,100% 100%)}
+    .home-logo:before{content:"";position:absolute;top:9px;right:10px;width:6px;height:6px;border-radius:50%;background:#ffe095}
+    .home-heading p{margin:0;color:var(--muted);font-size:15px}
+    .home-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .home-card{display:block;position:relative;text-align:left;height:auto;border-radius:18px;padding:10px 10px 22px;box-shadow:0 6px 24px #354f7809,0 1px 3px #354f7806;transition:transform .18s,border-color .18s,box-shadow .18s}
+    .home-card:hover:not(:disabled){transform:translateY(-3px);border-color:#a1bbed;box-shadow:0 12px 28px #203a6617;background:#fff}
+    .home-card:active:not(:disabled){transform:none}
+    .art{width:100%;height:140px;border-radius:11px}
+    #homeImage .art{background:linear-gradient(145deg,#f0f6ff,#e2eeff)}
+    #homePdf .art{background:linear-gradient(145deg,#fff6f0,#ffede7)}
+    #homeBook .art{background:linear-gradient(145deg,#ebfaf7,#dff3ee)}
+    .home-card strong,.home-card small{display:block;padding:0 14px}
+    .home-card strong{font-size:19px;margin:18px 0 7px;display:flex;align-items:center;justify-content:space-between}
+    .home-card .glyph{color:#6e829f;transition:transform .18s}
+    .home-card:hover .glyph{color:var(--primary);transform:translateX(3px)}
+    .home-card small{font-size:13px;color:var(--muted);line-height:1.6;white-space:normal}
+    .home-foot{display:flex;justify-content:center;align-items:center;gap:5px;margin-top:32px;color:#72839c;font-size:12px}
+    .home-foot .glyph{width:15px}
+    .reader-empty,.empty{background:var(--bg)}
+    .empty-card,.reader-empty>div{max-width:520px;margin:auto}
+    .empty h1,.reader-empty h2{font-size:23px;margin:4px 0 10px}
+    .empty p,.reader-empty p{color:var(--muted);line-height:1.8;margin:0 0 22px}
+    .empty button,.reader-empty button{height:40px;padding:0 22px}
+    .toast{position:fixed;z-index:100;left:50%;bottom:54px;max-width:min(560px,90%);overflow-wrap:anywhere;transform:translate(-50%,12px);background:#1e293bf2;color:white;border-radius:10px;padding:10px 16px;font-size:13px;opacity:0;pointer-events:none;transition:.16s}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .toast.error{background:#9e3129}
+    .drop-overlay{position:fixed;z-index:200;inset:12px;border:2px dashed #719ded;border-radius:18px;background:#eaf1fff2;display:grid;place-items:center;color:#1749aa;font-size:21px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .12s}
+    body.file-dragging .drop-overlay{opacity:1}
+    /* Images */
+    /* At 1:1 fractional CSS sizes must not blend neighbouring source pixels. */
+    .original-pixels{image-rendering:pixelated}
+    .view,.reader-surface{height:calc(100% - var(--toolbar-h));position:relative;overflow:hidden}
+    .continuous-wrap{height:100%;overflow:auto;background:#14171e;overflow-anchor:none}
     .continuous{width:max-content;min-width:100%;min-height:100%;font-size:0;line-height:0}
-    .continuous-image{display:block;width:auto;height:auto;max-width:none;margin:0 auto;padding:0;border:0;box-shadow:none;cursor:pointer;color:transparent}
-    .single{height:100%;background:#111318;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;touch-action:none}
+    .continuous-image{display:block;width:auto;height:auto;max-width:none;margin:0 auto;padding:0;border:0;color:transparent}
+    .continuous-image.unavailable{width:auto!important;height:60px;color:#ddd;font:14px/60px "Microsoft YaHei UI";text-align:center}
+    .single{height:100%;background:#14171e;user-select:none;touch-action:none;color:white}
     .single-stage{position:absolute;inset:0;overflow:hidden;cursor:grab}
     .single-stage.dragging{cursor:grabbing}
-    .single-image{position:absolute;left:50%;top:50%;max-width:calc(100% - 120px);max-height:calc(100% - 92px);object-fit:contain;transform-origin:center;will-change:transform;box-shadow:0 6px 32px rgba(0,0,0,.28)}
-    .nav{position:absolute;z-index:6;top:50%;transform:translateY(-50%);width:48px!important;height:64px!important;border:0!important;border-radius:12px!important;background:rgba(255,255,255,.13)!important;color:#fff!important;font-size:30px!important;padding:0!important;backdrop-filter:blur(8px)}
-    .nav:hover{background:rgba(255,255,255,.23)!important}
-    .nav.prev{left:18px}.nav.next{right:18px}
-    .single-bottom{position:absolute;z-index:7;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(22,24,29,.75);border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:7px;backdrop-filter:blur(10px);color:#fff;max-width:calc(100% - 40px)}
-    .single-bottom button{background:transparent;border-color:rgba(255,255,255,.17);color:#fff;height:32px}
-    .single-bottom button:hover,.single-bottom button.active{background:rgba(255,255,255,.15)}
-    .single-meta{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px;margin:0 8px}
-    .count{font-size:12px;color:var(--muted);min-width:52px;text-align:right}
-    .toast{position:fixed;z-index:100;left:50%;bottom:24px;transform:translate(-50%,20px);background:rgba(28,30,34,.94);color:#fff;border-radius:9px;padding:10px 15px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}
-    .toast.show{opacity:1;transform:translate(-50%,0)}
-    .toast.error{background:rgba(159,36,29,.96)}
-    .drop-overlay{position:fixed;z-index:200;inset:12px;border:3px dashed #78a3ff;border-radius:18px;background:rgba(232,240,255,.94);display:flex;align-items:center;justify-content:center;color:#1749aa;font-size:22px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .12s}
-    body.file-dragging .drop-overlay{opacity:1}
-    body.immersive .toolbar{display:none}
-    body.immersive .view{height:100%}
-    body.immersive .nav,body.immersive .single-bottom{opacity:0;pointer-events:none}
-    body.immersive .single-image{max-width:100%;max-height:100%;box-shadow:none}
-    body.immersive .continuous-wrap::-webkit-scrollbar{width:6px;height:6px}
-    body.immersive .continuous-wrap::-webkit-scrollbar-track{background:transparent}
+    .single-image{position:absolute;left:0;top:0;max-width:none;box-shadow:0 6px 32px #0004}
+    .nav,.reader-nav{position:absolute;z-index:6;top:50%;transform:translateY(-50%);width:42px;height:62px;border:1px solid #ffffff1c;border-radius:12px;background:#394255aa;color:#fff;padding:0;backdrop-filter:blur(10px)}
+    .reader-nav{position:fixed}
+    .nav .glyph,.reader-nav .glyph{width:24px;height:24px}
+    .nav:hover:not(:disabled),.reader-nav:hover:not(:disabled){background:#536580;border-color:#ffffff3d}
+    .prev{left:16px}.next{right:16px}
+    .single-bottom{position:absolute;z-index:7;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#222935e6;border:1px solid #ffffff21;border-radius:12px;padding:7px;backdrop-filter:blur(10px);color:white;max-width:calc(100% - 26px)}
+    .single-bottom button{flex:none;background:transparent;border-color:#ffffff29;color:white;height:32px}
+    .single-bottom button:hover:not(:disabled){background:#ffffff26}
+    .single-bottom button.active{background:#285ed6;border-color:#7095e8}
+    #zoomReset{font-variant-numeric:tabular-nums;min-width:60px}
+    .single-meta{font-size:12px;max-width:330px;margin:0 8px}
+    /* PDF and books */
+    .pdf-scroll{position:relative;height:100%;overflow:auto;padding:24px;background:#303540;text-align:center}
+    .pdf-page{position:relative;margin:0 auto 18px;background:white;box-shadow:0 3px 16px #0005;line-height:0}
+    .pdf-page canvas{display:block;width:100%;height:100%}
+    .pdf-page-number{position:absolute;right:8px;bottom:8px;background:#14161aa6;color:white;font-size:11px;line-height:1;padding:5px 7px;border-radius:5px}
+    .pdf-single{height:100%;display:flex;align-items:flex-start;overflow:auto;padding:24px;background:#232831}
+    .pdf-single canvas{margin:auto;flex:none;background:white;box-shadow:0 4px 22px #0006}
+    .book-surface{--footer-h:34px;background:#edf0f4}
+    .book-scroll{height:calc(100% - var(--footer-h));overflow:auto;padding:24px 20px;overflow-anchor:none;position:relative;scrollbar-width:thin}
+    .book-chapter{width:100%;margin:0 auto 18px}
+    .book-surface iframe{display:block;width:100%;border:0;background:#fffefa;border-radius:5px;box-shadow:var(--shadow)}
+    .book-paged{position:absolute;inset:0 0 var(--footer-h);display:flex;justify-content:center;padding:20px 76px}
+    .book-paged iframe{max-width:1000px;height:100%}
+    .book-paged .reader-nav{position:absolute;background:#ffffffbd;border-color:#d7dfe9;color:#445a78;box-shadow:var(--shadow)}
+    .book-paged .reader-nav:hover:not(:disabled){background:#fff;border-color:#9cb8ea;color:var(--primary)}
+    .book-paged .reader-nav:disabled{box-shadow:none}
+    #bookFooter{position:absolute;bottom:0;inset-inline:0;height:var(--footer-h);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 24px;color:#54637b;background:#f8fafc;font-size:12px;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+    #bookProgress{position:absolute;left:0;top:-1px;height:2px;background:#5284de}
+    #bookHint{flex:none;color:#68748a}
+    .book-sidebar{position:absolute;z-index:24;left:0;top:0;bottom:0;width:min(330px,88%);background:white;border-right:1px solid var(--line);box-shadow:8px 0 26px #14284b12;display:flex;flex-direction:column}
+    .sidebar-head{height:54px;display:flex;align-items:center;padding:0 14px 0 20px;border-bottom:1px solid var(--line);gap:8px;font-size:16px}
+    .sidebar-head strong{flex:1}
+    #sidebarClose{border:0;font-size:22px;color:var(--muted)}
+    .sidebar-body{flex:1;overflow:auto;padding:10px;scrollbar-width:thin}
+    .toc-item,.search-result{display:block;width:100%;height:auto;text-align:left;padding:11px 12px;border:0;white-space:normal;line-height:1.6;overflow-wrap:anywhere}
+    .toc-item[aria-current]{color:var(--primary);background:var(--primary-soft);font-weight:600}
+    #searchArea{min-height:0;display:flex;flex-direction:column;flex:1}
+    .search-box{display:flex;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+    .search-box input{min-width:0;flex:1;height:34px;padding:0 10px}
+    .search-result strong,.search-result small{display:block;font-size:13px}
+    .search-result small{color:var(--muted);margin-top:4px}
+    mark{background:#ffebac;color:#6c4a00}
+    body.fullscreen :is(.continuous-wrap,.pdf-scroll,.pdf-single){cursor:pointer}
+    body.immersive .toolbar,body.immersive #bookFooter{display:none}
+    body.immersive .view,body.immersive .reader-surface{height:100%}
+    body.immersive .nav,body.immersive .single-bottom,body.immersive .reader-nav{opacity:0;pointer-events:none;visibility:hidden}
+    body.immersive .single-image{box-shadow:none}
+    body.immersive .book-surface{--footer-h:0px;background:#fffefa}
+    body.immersive .book-paged{padding:0}
+    body.immersive .book-surface iframe{box-shadow:none;border-radius:0}
+    body.immersive :is(.continuous-wrap,.pdf-scroll,.book-scroll)::-webkit-scrollbar{width:6px;height:6px}
+    body.immersive :is(.continuous-wrap,.pdf-scroll,.book-scroll)::-webkit-scrollbar-track,
     body.immersive .continuous-wrap::-webkit-scrollbar-corner{background:transparent}
-    body.immersive .continuous-wrap::-webkit-scrollbar-thumb{background:rgba(190,195,204,.28);border-radius:6px}
+    body.immersive :is(.continuous-wrap,.pdf-scroll,.book-scroll)::-webkit-scrollbar-thumb{background:rgba(190,195,204,.28);border-radius:6px}
     body.immersive.continuous-scrollbar-active .continuous-wrap::-webkit-scrollbar-thumb,
     body.immersive.continuous-scrollbar-near .continuous-wrap::-webkit-scrollbar-thumb,
     body.immersive .continuous-wrap::-webkit-scrollbar-thumb:hover{background:rgba(190,195,204,.72)}
-    .module{height:100%}
-    .home{height:100%;display:flex;align-items:center;justify-content:center;padding:46px;background:radial-gradient(circle at 50% 15%,#fff 0,#f4f7fc 45%,#edf1f7 100%)}
-    .home-inner{width:min(980px,100%)}
-    .home-heading{text-align:center;margin-bottom:38px}
-    .home-logo{width:58px;height:58px;border-radius:17px;margin:0 auto 16px;background:linear-gradient(145deg,#79a7ff,#2563eb);box-shadow:0 12px 30px rgba(37,99,235,.22);position:relative}
-    .home-logo:after{content:"";position:absolute;inset:15px 12px 13px;background:white;clip-path:polygon(0 100%,0 70%,28% 34%,49% 67%,67% 44%,100% 100%)}
-    .home-heading h1{font-size:30px;margin:0 0 9px}.home-heading p{margin:0;color:var(--muted);font-size:14px}
-    .home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-    .home-card{height:220px;border:1px solid #dfe5ee;border-radius:18px;background:rgba(255,255,255,.9);padding:28px;text-align:left;box-shadow:0 8px 28px rgba(51,65,85,.07);transition:.18s;display:flex;flex-direction:column;align-items:flex-start}
-    .home-card:hover{transform:translateY(-3px);border-color:#9bb9f4;box-shadow:0 14px 35px rgba(37,99,235,.12);background:#fff}.home-card:active{transform:translateY(-1px)}
-    .home-icon{width:52px;height:52px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:25px;margin-bottom:22px;font-weight:700}
-    .home-card strong{font-size:20px;margin-bottom:9px}.home-card small{font-size:13px;color:var(--muted);line-height:1.7;white-space:normal}
-    .home-foot{text-align:center;color:#9197a1;font-size:12px;margin-top:26px}
-    .reader-toolbar .document-name{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
-    .compact-input{width:58px;height:36px;border:1px solid var(--line);border-radius:8px;text-align:center;font:inherit;outline:none}
-    .reader-surface{height:calc(100% - var(--toolbar-h));position:relative;background:#202226;overflow:hidden}
-    .reader-empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--bg)}
-    .reader-empty h2{margin:0 0 10px;font-size:24px}.reader-empty p{color:var(--muted);font-size:14px;line-height:1.8;margin:0 0 20px}
-    .pdf-scroll{height:100%;overflow:auto;padding:24px;background:#2a2c31;text-align:center}
-    .pdf-page{position:relative;margin:0 auto 18px;background:#fff;box-shadow:0 3px 16px rgba(0,0,0,.32);line-height:0}
-    .pdf-page canvas{display:block;width:100%;height:100%}
-    .pdf-page-number{position:absolute;right:8px;bottom:8px;background:rgba(20,22,26,.65);color:#fff;font-size:11px;line-height:1;padding:5px 7px;border-radius:5px}
-    .pdf-single{height:100%;display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px;background:#202226}
-    .pdf-single canvas{background:#fff;box-shadow:0 4px 22px rgba(0,0,0,.38)}
-    .reader-nav{position:fixed;z-index:12;top:50%;transform:translateY(-50%);width:46px!important;height:66px!important;padding:0!important;border:0!important;background:rgba(255,255,255,.15)!important;color:white!important;font-size:29px!important}.reader-nav.prev{left:18px}.reader-nav.next{right:18px}
-    .book-surface{background:#eef1f5}
-    .book-scroll{height:100%;overflow:auto;padding:38px 20px;scroll-behavior:smooth}
-    .book-chapter{width:100%;margin:0 auto 22px}.book-chapter iframe{display:block;width:100%;border:0;background:#fff;box-shadow:0 3px 18px rgba(38,45,56,.09)}
-    .book-paged{position:absolute;inset:0;display:flex;align-items:stretch;justify-content:center;padding:28px 76px;background:#eef1f5}
-    .book-paged iframe{width:min(100%,1000px);height:100%;border:0;background:#fff;box-shadow:0 4px 22px rgba(38,45,56,.11)}
-    .book-status{font-size:12px;color:var(--muted);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
-    .book-sidebar{position:absolute;z-index:24;left:0;top:0;bottom:0;width:320px;background:#fff;border-right:1px solid var(--line);box-shadow:8px 0 25px rgba(0,0,0,.08);display:flex;flex-direction:column}
-    .sidebar-head{height:52px;display:flex;align-items:center;padding:0 14px;border-bottom:1px solid var(--line);gap:8px}.sidebar-head strong{flex:1}.sidebar-body{flex:1;overflow:auto;padding:10px}
-    .toc-item,.search-result{display:block;width:100%;height:auto;text-align:left;padding:10px 11px;border:0;border-radius:7px;white-space:normal;line-height:1.45}.toc-item:hover,.search-result:hover{background:var(--primary-soft)}
-    .search-box{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.search-box input{min-width:0;flex:1;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit}
-    .search-result strong{display:block;font-size:13px}.search-result small{display:block;color:var(--muted);margin-top:4px}
-    body.immersive .reader-surface{height:100%}body.immersive .reader-nav{opacity:0;pointer-events:none}
-    body.immersive .pdf-scroll::-webkit-scrollbar,body.immersive .book-scroll::-webkit-scrollbar{width:6px;height:6px}
-    body.immersive .pdf-scroll::-webkit-scrollbar-track,body.immersive .book-scroll::-webkit-scrollbar-track{background:transparent}
-    body.immersive .pdf-scroll::-webkit-scrollbar-thumb,body.immersive .book-scroll::-webkit-scrollbar-thumb{background:rgba(190,195,204,.5);border-radius:6px}
-    .hidden{display:none!important}
-    @media(max-width:1200px){#bookStatus{display:none}.reader-toolbar .document-name{max-width:130px}}
-    @media(max-width:1100px){.brand span:last-child{display:none}.folder-name,.reader-toolbar .document-name{max-width:110px}.toolbar{padding:0 10px;gap:6px}button{padding:0 9px}.home{padding:30px}.home-card{padding:22px}.book-paged{padding:20px 64px}}
-    @media(max-width:960px){#bookName,#pdfName{display:none}.reader-toolbar .separator{display:none}#bookLine,#bookWidth{max-width:96px}.home-cards{gap:12px}.home-card{padding:19px}}
+    @media(max-width:1100px){
+      .toolbar{padding:0 10px;gap:6px}.toolbar button{padding-inline:8px}.toolbar .icon{padding:0}
+      .folder-name,.document-name{max-width:140px}.toolbar .separator{margin:0 1px}
+    }
     @media(max-width:960px){
-      #imageApp .toolbar .separator,#slideshowTop,#deleteTop{display:none}
-      #imageApp .count{min-width:0}
+      .toolbar .separator,#slideshowTop{display:none}
+      .document-name:empty{display:none}
+      .home{padding:22px}.home-cards{gap:12px}.home-card strong,.home-card small{padding-inline:8px}
+      .home-card strong{font-size:17px}.home-card small{font-size:12px}
+    }
+    @media(max-width:920px){
+      .toolbar{padding:0 8px;gap:5px}.document-name,.toolbar .home-btn span,.toolbar .primary .glyph{display:none}
+      .toolbar .home-btn{padding:0 6px}.toolbar button{padding-inline:7px}
+      .toolbar select{padding-inline:3px}.toolbar .icon{padding:0}
+      .book-paged{padding:14px 60px}
+      .prev{left:10px}.next{right:10px}
+      .home .art{height:112px}
+      #bookSettings{display:none}
+      #bookSettings.open{display:grid}
+      #bookSettings.open #bookTypefaces{display:contents}
+      .setting-label{display:block}
+      #bookSettings .font-controls{justify-content:space-between}
     }
     @media(max-width:720px){
-      .toolbar{padding:0 6px;gap:4px}.toolbar .brand,.toolbar .separator,.image-toolbar>.brand-mark,.folder-name,.count,#slideshowTop,#deleteTop,#pdfChoose,#bookChoose,#bookLine,#bookWidth{display:none!important}
-      button{padding:0 7px}#pdfRotate{width:36px;padding:0;font-size:0}#pdfRotate:after{content:"↻";font-size:19px}
-      .home{padding:16px;overflow:auto;align-items:flex-start}.home-heading{margin-bottom:16px}.home-logo{width:40px;height:40px;border-radius:12px;margin-bottom:8px}.home-logo:after{inset:10px 8px 9px}.home-heading h1{font-size:22px;margin-bottom:4px}.home-heading p{font-size:12px}
-      .home-cards{gap:8px}.home-card{height:166px;padding:13px;border-radius:13px}.home-icon{width:36px;height:36px;border-radius:10px;font-size:18px;margin-bottom:10px}.home-card strong{font-size:16px;margin-bottom:5px}.home-card small{font-size:11px;line-height:1.55}.home-foot{margin-top:12px}
-      .book-paged{padding:14px 54px}.book-sidebar{width:min(320px,88%)}
+      :root{--toolbar-h:54px}
+      .toolbar{padding:0 6px;gap:4px;font-size:13px}
+      .image-toolbar>.brand-mark,.folder-name,#count,.toolbar .button-extra{display:none}
+      .toolbar button{padding-inline:6px}.toolbar .icon{padding:0;width:30px}
+      .toolbar select{padding:0 2px}.book-scroll{padding:12px}
+      .book-paged{padding:12px 44px}.book-paged .reader-nav{width:32px;height:52px}
+      .prev{left:6px}.next{right:6px}
+      #bookFooter{padding:0 14px}
+      .home{padding:16px}.home-heading{margin-bottom:24px}.home-heading h1{font-size:24px}
+      .home-heading p{font-size:13px}.home-foot{margin-top:18px}
+      .home-logo{width:34px;height:34px}.home-logo:after{inset:10px 7px 8px}.home-logo:before{top:7px;right:8px;width:5px;height:5px}
+      .home-card{padding:6px 6px 13px;border-radius:12px}.home-card strong{margin:12px 0 4px;font-size:16px}.home-card small{font-size:11px}
+      .home-cards{gap:8px}
     }
+    @media(max-width:590px){
+      .home-cards{grid-template-columns:1fr;max-width:380px;margin:auto}
+      .home-card{display:grid;grid-template-columns:100px 1fr;grid-template-rows:1fr 1fr;align-items:center;padding:5px}
+      .home-card .art{grid-row:1/3;height:76px}.home-card strong{align-self:end;margin:0}.home-card small{align-self:start;margin-top:4px}
+      #bookHint{display:none}
+      .single-bottom{gap:4px}.single-bottom button{padding:0 7px}
+    }
+    @media(max-width:530px){
+      .segmented .mode-extra,#bookFormat span{display:none}
+      .toolbar .primary .glyph{display:block}
+      .toolbar #bookChoose,.toolbar #pdfChoose{font-size:0;gap:0}
+      #pdfPageTotal{margin-right:0}.compact-input{width:36px}
+      .zoom-controls #pdfZoomReset{width:44px}
+    }
+    @media(max-height:500px){
+      #bookSettings{gap:8px 12px;padding-block:10px;scrollbar-width:thin}
+      #bookFontPreview{padding-block:5px}
+      .home{padding-block:12px}.home-heading{margin-bottom:14px}.home-heading h1{font-size:22px;margin-bottom:6px}
+      .home-foot{margin-top:12px}.home-card .art,.empty .art,.reader-empty .art{height:76px}
+      .empty p,.reader-empty p{margin-bottom:12px}
+    }
+    @media(max-width:590px) and (max-height:420px){
+      .home-card .art{height:64px}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-6H9v6H3Z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 18V5a1 1 0 0 1 1-1h6l3 3h8a1 1 0 0 1 1 1v2M2 19l3-8h17l-3 8z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-safe" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/><path d="m8.5 12 2 2 5-5"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-toc" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 10a8.5 8.5 0 1 0 0 5m0-11v6h-6"/></symbol>
+    <symbol id="art-image" viewBox="0 0 200 140">
+      <g transform="rotate(10 109 65)"><rect x="67" y="26" width="99" height="78" rx="9" fill="#b5ccf6"/><rect x="70" y="28" width="94" height="73" rx="8" fill="#87aced"/></g>
+      <g transform="rotate(-7 93 76)">
+        <rect x="38" y="37" width="111" height="83" rx="9" fill="#457ecc" opacity=".14"/>
+        <rect x="38" y="33" width="111" height="83" rx="9" fill="#fff"/>
+        <rect x="45" y="40" width="97" height="68" rx="4" fill="#c6dffd"/>
+        <circle cx="114" cy="59" r="10" fill="#fff4bf"/>
+        <path d="M45 90 76 61q2-2 5 0l29 28 13-10 19 10v15q0 4-4 4H49q-4 0-4-4Z" fill="#7ba6e9"/>
+        <path d="M45 100q14-12 31-9c28 6 39-25 66-23v36q0 4-4 4H49q-4 0-4-4Z" fill="#4175d5"/>
+      </g>
+    </symbol>
+    <symbol id="art-pdf" viewBox="0 0 200 140">
+      <g transform="rotate(9 106 70)"><rect x="73" y="22" width="72" height="92" rx="7" fill="#f2aa92"/></g>
+      <g transform="rotate(-6 100 70)">
+        <path d="M64 31q0-8 8-8h43l20 20v71q0 8-8 8H72q-8 0-8-8Z" fill="#cc644a" opacity=".15"/>
+        <path d="M64 27q0-8 8-8h43l20 20v71q0 8-8 8H72q-8 0-8-8Z" fill="white"/>
+        <path d="M115 19v14q0 6 6 6h14" fill="#ffcab8"/>
+        <path d="M77 49h42M77 59h34M77 98h40" fill="none" stroke="#ecdcd7" stroke-width="4" stroke-linecap="round"/>
+        <rect x="49" y="69" width="62" height="25" rx="6" fill="#df634d"/>
+        <text x="80" y="87" font-family="Segoe UI,sans-serif" font-weight="700" font-size="16" text-anchor="middle" letter-spacing="1.4" fill="white">PDF</text>
+      </g>
+    </symbol>
+    <symbol id="art-book" viewBox="0 0 200 140">
+      <path d="M100 45Q76 30 40 36q-6 1-6 7v59q0 5 5 5 31-3 57 8h8q27-11 57-8 5 0 5-5V43q0-6-6-7-36-6-60 9Z" fill="#348f86"/>
+      <path d="M100 42q-25-17-57-11v68q31-5 57 10 26-15 57-10V31q-32-6-57 11Z" fill="#abddd4"/>
+      <path d="M100 39Q76 23 46 27v66q31-3 54 12Z" fill="white"/>
+      <path d="M100 39q24-16 54-12v66q-31-3-54 12Z" fill="#f8fffc"/>
+      <path d="M100 39v66" stroke="#d3e9e7" stroke-width="2"/>
+      <path d="M57 45q16-1 32 7M57 57q16-1 32 7M57 69q16-1 23 3M111 52q16-8 32-7M111 64q16-8 32-7M111 76q10-5 18-6" stroke="#b6dcd8" fill="none" stroke-width="3" stroke-linecap="round"/>
+      <path d="M125 28q7-2 14-2v32l-7-4-7 6Z" fill="#ecaa47"/>
+    </symbol>
+  </svg>
   <section id="home" class="home">
     <div class="home-inner">
-      <div class="home-heading"><div class="home-logo"></div><h1>轻心阅读器</h1><p>选择一种阅读方式，也可以直接拖入支持的文件</p></div>
-      <div class="home-cards">
-        <button id="homeImage" class="home-card"><span class="home-icon">▧</span><strong>图片阅读</strong><small>浏览 JPG、PNG、WebP 图片<br>支持连续阅读与单图切换</small></button>
-        <button id="homePdf" class="home-card"><span class="home-icon">P</span><strong>PDF 阅读</strong><small>连续滚动或单页阅读<br>支持缩放、旋转与页码跳转</small></button>
-        <button id="homeBook" class="home-card"><span class="home-icon">文</span><strong>电子书阅读</strong><small>阅读 EPUB 与 TXT<br>支持目录、搜索与排版调整</small></button>
+      <div class="home-heading">
+        <h1><span class="home-logo" aria-hidden="true"></span>轻心阅读器</h1>
+        <p>选择阅读方式，或将文件直接拖到这里</p>
       </div>
-      <div class="home-foot">离线阅读 · 不建立最近阅读列表</div>
+      <div class="home-cards">
+        <button id="homeImage" class="home-card">
+          <svg class="art" aria-hidden="true"><use href="#art-image"/></svg>
+          <strong>图片阅读<svg class="glyph" aria-hidden="true"><use href="#i-arrow"/></svg></strong><small>JPG、PNG、WebP 或图片文件夹</small>
+        </button>
+        <button id="homePdf" class="home-card">
+          <svg class="art" aria-hidden="true"><use href="#art-pdf"/></svg>
+          <strong>PDF 阅读<svg class="glyph" aria-hidden="true"><use href="#i-arrow"/></svg></strong><small>连续滚动或逐页浏览 PDF 文档</small>
+        </button>
+        <button id="homeBook" class="home-card">
+          <svg class="art" aria-hidden="true"><use href="#art-book"/></svg>
+          <strong>电子书阅读<svg class="glyph" aria-hidden="true"><use href="#i-arrow"/></svg></strong><small>阅读 EPUB、TXT，自由调整排版</small>
+        </button>
+      </div>
+      <div class="home-foot"><svg class="glyph" aria-hidden="true"><use href="#i-safe"/></svg>离线阅读 · 不建立最近阅读列表</div>
     </div>
   </section>
 
   <section id="imageApp" class="module hidden">
   <header class="toolbar image-toolbar">
-    <button id="imageHome">首页</button>
+    <button id="imageHome" class="home-btn" title="返回首页"><svg class="glyph" aria-hidden="true"><use href="#i-home"/></svg><span>首页</span></button>
     <span class="brand-mark" aria-hidden="true"></span>
     <button id="chooseBtn" class="primary">选择文件夹</button>
     <span id="folderName" class="folder-name" title="">尚未选择文件夹</span>
-    <button id="closeFolder" class="hidden" title="清空当前内容，并取消下次自动打开">关闭文件夹</button>
+    <button id="closeFolder" class="hidden" title="清空当前图片">关闭文件夹</button>
     <div class="separator"></div>
     <select id="sortBy" title="排序方式">
       <option value="name">文件名</option>
@@ -155,19 +325,21 @@
     </select>
     <button id="sortDirection" title="切换正序/倒序">正序 ↑</button>
     <div class="separator"></div>
-    <button id="continuousMode" class="active">连续阅读</button>
-    <button id="singleMode">单图</button>
+    <div class="segmented" role="group" aria-label="浏览方式">
+      <button id="continuousMode" class="active">连续阅读</button>
+      <button id="singleMode">单图</button>
+    </div>
     <div class="spacer"></div>
     <span id="count" class="count">0 张</span>
+    <button id="continuousActual" class="hidden" title="按原始像素显示（1），适应宽度（0）" aria-pressed="false">1:1</button>
     <button id="slideshowTop" title="每 8 秒自动播放" disabled>自动播放</button>
-    <button id="deleteTop" class="danger" title="移到回收站" disabled>删除</button>
-    <button id="fullscreenTop" class="icon" title="全屏（F11）">⛶</button>
+    <button id="fullscreenTop" class="icon full-btn" title="全屏（F11）">⛶</button>
   </header>
 
   <main class="view">
     <section id="empty" class="empty">
       <div class="empty-card">
-        <div class="empty-visual"></div>
+        <svg class="art" aria-hidden="true"><use href="#art-image"/></svg>
         <h1>选择一个图片文件夹</h1>
         <p>支持 JPG、PNG 和 WebP。只读取当前文件夹，不会扫描子文件夹。<br>点击按钮选择，也可以直接拖入图片或文件夹。</p>
         <button id="emptyChoose" class="primary">选择文件夹</button>
@@ -176,15 +348,15 @@
     <section id="continuousWrap" class="continuous-wrap hidden"><div id="continuous" class="continuous"></div></section>
     <section id="single" class="single hidden">
       <div id="singleStage" class="single-stage"><img id="singleImage" class="single-image" draggable="false"></div>
-      <button id="prev" class="nav prev" title="上一张（←）">‹</button>
-      <button id="next" class="nav next" title="下一张（→）">›</button>
+      <button id="prev" class="nav prev" title="上一张（←）"><svg class="glyph" aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <button id="next" class="nav next" title="下一张（→）"><svg class="glyph" aria-hidden="true"><use href="#i-next"/></svg></button>
       <div class="single-bottom">
         <button id="zoomOut" title="缩小">−</button>
-        <button id="zoomReset" title="恢复适应">100%</button>
+        <button id="zoomReset" title="适应窗口（0）">100%</button>
         <button id="zoomIn" title="放大">＋</button>
+        <button id="singleActual" title="按原始像素显示（1），适应窗口（0）" aria-pressed="false">1:1</button>
         <span id="singleMeta" class="single-meta"></span>
         <button id="slideshow" title="每 8 秒切换">▶ 8 秒</button>
-        <button id="deleteSingle" class="danger" title="移到回收站">删除</button>
       </div>
     </section>
   </main>
@@ -192,56 +364,85 @@
 
   <section id="pdfApp" class="module hidden">
     <header class="toolbar reader-toolbar">
-      <button id="pdfHome">首页</button>
-      <div class="brand"><span class="brand-mark"></span><span>PDF 阅读</span></div>
-      <button id="pdfChoose" class="primary">选择 PDF</button>
+      <button id="pdfHome" class="home-btn" title="返回首页"><svg class="glyph" aria-hidden="true"><use href="#i-home"/></svg><span>首页</span></button>
+      <button id="pdfChoose" class="primary" title="选择 PDF"><svg class="glyph" aria-hidden="true"><use href="#i-folder"/></svg>选择 PDF</button>
       <span id="pdfName" class="document-name">尚未选择文件</span>
       <div class="separator"></div>
-      <button id="pdfContinuousMode" class="active">连续滚动</button><button id="pdfSingleMode">单页</button>
+      <div class="segmented" role="group" aria-label="阅读方式">
+        <button id="pdfContinuousMode" class="active">连续<span class="mode-extra">滚动</span></button><button id="pdfSingleMode">单页</button>
+      </div>
       <div class="separator"></div>
-      <button id="pdfZoomOut" class="icon">−</button><button id="pdfZoomReset">100%</button><button id="pdfZoomIn" class="icon">＋</button>
-      <button id="pdfRotate" title="顺时针旋转 90°">旋转</button>
+      <div class="zoom-controls">
+        <button id="pdfZoomOut" class="icon" title="缩小">−</button><button id="pdfZoomReset" title="重置为 100%">100%</button><button id="pdfZoomIn" class="icon" title="放大">＋</button>
+      </div>
+      <button id="pdfRotate" title="顺时针旋转 90°"><svg class="glyph" aria-hidden="true"><use href="#i-rotate"/></svg><span class="button-extra">旋转</span></button>
       <div class="spacer"></div>
       <input id="pdfPageInput" class="compact-input" value="1" inputmode="numeric" aria-label="页码"><span id="pdfPageTotal" class="count">/ 0</span>
-      <button id="pdfFullscreen" class="icon" title="全屏（F11）">⛶</button>
+      <button id="pdfFullscreen" class="icon full-btn" title="全屏（F11）">⛶</button>
     </header>
     <main class="reader-surface">
-      <section id="pdfEmpty" class="reader-empty"><div><h2>打开 PDF 文档</h2><p>支持连续滚动、单页切换、缩放、旋转和阅读进度保存。</p><button id="pdfEmptyChoose" class="primary">选择 PDF</button></div></section>
+      <section id="pdfEmpty" class="reader-empty"><div><svg class="art" aria-hidden="true"><use href="#art-pdf"/></svg><h2>打开 PDF 文档</h2><p>选择或拖入 PDF 文件，阅读进度会自动保存在本机。</p><button id="pdfEmptyChoose" class="primary">选择 PDF</button></div></section>
       <section id="pdfContinuous" class="pdf-scroll hidden"></section>
-      <section id="pdfSingle" class="pdf-single hidden"><canvas id="pdfSingleCanvas"></canvas><button id="pdfPrev" class="reader-nav prev">‹</button><button id="pdfNext" class="reader-nav next">›</button></section>
+      <section id="pdfSingle" class="pdf-single hidden">
+        <canvas id="pdfSingleCanvas"></canvas>
+        <button id="pdfPrev" class="reader-nav prev" title="上一页（←）"><svg class="glyph" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <button id="pdfNext" class="reader-nav next" title="下一页（→）"><svg class="glyph" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </section>
     </main>
   </section>
 
   <section id="bookApp" class="module hidden">
     <header class="toolbar reader-toolbar">
-      <button id="bookHome">首页</button>
-      <div class="brand"><span class="brand-mark"></span><span>电子书阅读</span></div>
-      <button id="bookChoose" class="primary">选择电子书</button>
+      <button id="bookHome" class="home-btn" title="返回首页"><svg class="glyph" aria-hidden="true"><use href="#i-home"/></svg><span>首页</span></button>
+      <button id="bookChoose" class="primary" title="选择电子书"><svg class="glyph" aria-hidden="true"><use href="#i-folder"/></svg>选择电子书</button>
       <span id="bookName" class="document-name">尚未选择文件</span>
       <div class="separator"></div>
-      <button id="bookContinuousMode" class="active">上下滚动</button><button id="bookPagedMode">左右翻页</button>
-      <button id="bookToc">目录</button><button id="bookSearch">搜索</button>
+      <div class="segmented" role="group" aria-label="阅读方式">
+        <button id="bookContinuousMode" class="active"><span class="mode-extra">上下</span>滚动</button><button id="bookPagedMode"><span class="mode-extra">左右</span>翻页</button>
+      </div>
+      <button id="bookToc" title="目录"><svg class="glyph" aria-hidden="true"><use href="#i-toc"/></svg><span class="button-extra">目录</span></button>
+      <button id="bookSearch" title="搜索（Ctrl + F）"><svg class="glyph" aria-hidden="true"><use href="#i-search"/></svg><span class="button-extra">搜索</span></button>
       <div class="separator"></div>
-      <button id="bookFontOut" class="icon" title="减小字体">A−</button><button id="bookFontIn" class="icon" title="增大字体">A＋</button>
-      <select id="bookLine" title="行距"><option value="1.5">紧凑行距</option><option value="1.8" selected>标准行距</option><option value="2.1">宽松行距</option></select>
-      <select id="bookWidth" title="页面宽度"><option value="640">窄页</option><option value="760" selected>标准页宽</option><option value="920">宽页</option></select>
-      <div class="spacer"></div><span id="bookStatus" class="book-status"></span><button id="bookFullscreen" class="icon" title="全屏（F11）">⛶</button>
+      <div class="spacer"></div>
+      <button id="bookFormat" title="字体与排版" aria-expanded="false" aria-controls="bookSettings">Aa<span>排版</span></button>
+      <div id="bookSettings" class="format-panel">
+        <div id="bookTypefaces" class="format-panel" role="group" aria-label="字体与排版">
+          <div id="bookFontPreview" aria-label="字体预览">清风明月 · Reading 123</div>
+          <label for="bookChineseFont">中文字体</label>
+          <select id="bookChineseFont"></select>
+          <label for="bookLatinFont">西文字体</label>
+          <select id="bookLatinFont" title="英文和数字"></select>
+          <button id="bookFontReset" title="恢复宋体和 Times New Roman">恢复默认字体</button>
+        </div>
+        <span class="setting-label">字号</span>
+        <div class="font-controls"><button id="bookFontOut" class="icon" title="减小字体">A−</button><span id="fontSize">18</span><button id="bookFontIn" class="icon" title="增大字体">A＋</button></div>
+        <label class="setting-label" for="bookLine">行距</label>
+        <select id="bookLine" title="行距"><option value="1.5">紧凑行距</option><option value="1.8" selected>标准行距</option><option value="2.1">宽松行距</option></select>
+        <label class="setting-label" for="bookWidth">页宽</label>
+        <select id="bookWidth" title="页面宽度"><option value="640">窄页</option><option value="760" selected>标准页宽</option><option value="920">宽页</option></select>
+      </div>
+      <button id="bookFullscreen" class="icon full-btn" title="全屏（F11）">⛶</button>
     </header>
     <main class="reader-surface book-surface">
-      <section id="bookEmpty" class="reader-empty"><div><h2>打开电子书</h2><p>支持 EPUB、TXT、目录、全文搜索和阅读排版调整。</p><button id="bookEmptyChoose" class="primary">选择 EPUB 或 TXT</button></div></section>
+      <section id="bookEmpty" class="reader-empty"><div><svg class="art" aria-hidden="true"><use href="#art-book"/></svg><h2>打开电子书</h2><p>选择或拖入 EPUB、TXT 文件，继续上次的阅读。</p><button id="bookEmptyChoose" class="primary">选择 EPUB 或 TXT</button></div></section>
       <section id="bookScroll" class="book-scroll hidden"></section>
-      <section id="bookPaged" class="book-paged hidden"><iframe id="bookPageFrame" sandbox="allow-same-origin"></iframe><button id="bookPrev" class="reader-nav prev">‹</button><button id="bookNext" class="reader-nav next">›</button></section>
+      <section id="bookPaged" class="book-paged hidden">
+        <iframe id="bookPageFrame" sandbox="allow-same-origin"></iframe>
+        <button id="bookPrev" class="reader-nav prev" title="上一页（←）"><svg class="glyph" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <button id="bookNext" class="reader-nav next" title="下一页（→）"><svg class="glyph" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </section>
+      <footer id="bookFooter" class="hidden"><span id="bookProgress"></span><span id="bookStatus" class="book-status" aria-live="polite"></span><span id="bookHint"></span></footer>
       <aside id="bookSidebar" class="book-sidebar hidden"><div class="sidebar-head"><strong id="sidebarTitle">目录</strong><button id="sidebarClose" class="icon">×</button></div><div id="tocBody" class="sidebar-body"></div><div id="searchArea" class="hidden"><div class="search-box"><input id="searchInput" placeholder="输入关键词"><button id="searchGo">搜索</button></div><div id="searchResults" class="sidebar-body"></div></div></aside>
     </main>
   </section>
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status"></div>
   <div class="drop-overlay">松开鼠标，打开图片、文件夹或文档</div>
 
   <script>
   (() => {
     const $ = id => document.getElementById(id);
     const appName=document.title, moduleTitles={image:'图片阅读',pdf:'PDF 阅读',book:'电子书阅读'};
-    const state = {files:[], mode:'continuous', sortBy:'name', ascending:true, current:0, zoom:1, panX:0, panY:0, continuousZoom:1, slideshow:null, scrollY:0, folder:''};
+    const state = {files:[], mode:'continuous', sortBy:'name', ascending:true, current:0, zoom:null, panX:0, panY:0, continuousZoom:1, continuousActual:false, slideshow:null, scrollY:0, folder:''};
     let toastTimer = 0, saveTimer = 0, scrollbarTimer = 0, drag = null, fullscreen = false, immersive = false, suppressImageClick = false, externalDragDepth = 0;
     window.__qingYueDroppedFiles=[];
     const post = data => window.chrome.webview.postMessage(JSON.stringify(data));
@@ -251,7 +452,11 @@
     const natural = new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
     let currentModule='home', documentSaveTimer=0, pendingDocumentSave=null, lastProgressTime=0, pdfLibraryPromise=null;
     const pdf={document:null,loadingTask:null,path:'',token:'',name:'',url:'',mode:'continuous',page:1,pages:0,zoom:1,rotation:0,observer:null,renderGeneration:0,rebuilding:false};
-    const book={path:'',token:'',name:'',kind:'',chapters:[],mode:'continuous',chapter:0,page:0,pages:1,fontSize:18,lineHeight:1.8,pageWidth:760,renderGeneration:0,scrollRestore:null};
+    const book={
+      path:'',token:'',name:'',kind:'',chapters:[],mode:'continuous',chapter:0,page:0,pages:1,
+      chineseFont:'SimSun',latinFont:'Times New Roman',fontSize:18,lineHeight:1.8,pageWidth:760,renderGeneration:0,scrollRestore:null,
+      position:null,atEnd:false,loading:false,turns:[],target:null,observer:null,placedTop:null
+    };
 
     function sortedFiles(){
       const key=state.sortBy, dir=state.ascending?1:-1;
@@ -261,6 +466,16 @@
       });
     }
     function currentFile(){ return state.files[state.current] || null; }
+    function visibleIndex(container,items,offset){
+      // Compare the reading line to the actual page boundaries, even for very tall pages.
+      const y=container.getBoundingClientRect().top+offset;
+      let low=0,high=items.length-1;
+      while(low<high){
+        const middle=(low+high)>>1;
+        if(items[middle].getBoundingClientRect().bottom<=y)low=middle+1;else high=middle;
+      }
+      return low;
+    }
     function applySettings(s={}){
       const desiredName=s.currentName||'';
       state.mode=s.mode==='single'?'single':'continuous';
@@ -285,88 +500,189 @@
       $('continuousMode').classList.toggle('active',state.mode==='continuous');
       $('singleMode').classList.toggle('active',state.mode==='single');
       $('closeFolder').classList.toggle('hidden',!hasFolder);
+      $('slideshowTop').classList.toggle('hidden',!has||state.mode!=='single');
       $('slideshowTop').disabled=!has||state.mode!=='single';
-      $('deleteTop').disabled=!has||state.mode!=='single';
+      $('continuousActual').classList.toggle('hidden',!has||state.mode!=='continuous');
       $('count').textContent=state.files.length+' 张';
-      if(!has){ stopSlideshow(); return; }
+      if(!has){stopSlideshow();$('singleImage').removeAttribute('src');$('continuous').replaceChildren();return}
       if(state.mode==='continuous') renderContinuous(); else renderSingle();
     }
     function renderContinuous(){
-      const ordered=sortedFiles();
-      state.files=ordered;
-      const available=$('continuousWrap').clientWidth;
-      $('continuous').innerHTML=ordered.map((f,i)=>{
+      const wrap=$('continuousWrap'),available=wrap.clientWidth;
+      markActualSize('continuousActual',state.continuousActual&&state.continuousZoom===1);
+      $('continuous').innerHTML=state.files.map((f,i)=>{
         const width=Number(f.width)||0,height=Number(f.height)||0;
-        const displayWidth=width?Math.max(1,Math.min(width,available)*state.continuousZoom):0;
+        const displayWidth=continuousWidth(width,available);
         const dimensions=width&&height?` width="${width}" height="${height}" style="width:${displayWidth}px"`:'';
         return `<img class="continuous-image" data-index="${i}" src="${f.url}" loading="lazy" decoding="async" alt="${escapeHtml(f.name)}"${dimensions}>`;
       }).join('');
       $('continuous').querySelectorAll('.continuous-image').forEach(image=>{
         image.addEventListener('load',()=>applyContinuousImageSize(image));
-        image.addEventListener('click',()=>{state.current=Number(image.dataset.index);toggleImmersive()});
+        image.addEventListener('click',()=>{state.current=Number(image.dataset.index)});
+        image.addEventListener('error',()=>{image.classList.add('unavailable');image.alt='图片无法读取 · '+image.alt});
         if(image.complete&&image.naturalWidth)applyContinuousImageSize(image);
       });
-      requestAnimationFrame(()=>{$('continuousWrap').scrollTop=state.scrollY||0});
+      const anchor=state.imageAnchor;
+      if(anchor){
+        const target=$('continuous').children[state.current];
+        const rect=target.getBoundingClientRect();
+        const fraction=anchor.url===currentFile()?.url?anchor.fraction:.5;
+        state.scrollY=wrap.scrollTop+rect.top-wrap.getBoundingClientRect().top+rect.height*fraction-wrap.clientHeight/2;
+      }
+      wrap.scrollTop=state.scrollY||0;
+      state.imageAnchor=null;
+    }
+    function rememberImage(){
+      const wrap=$('continuousWrap'),items=$('continuous').children;
+      if(state.mode!=='continuous'||!items.length)return;
+      state.scrollY=wrap.scrollTop;
+      const middle=wrap.clientHeight/2;
+      if(wrap.scrollTop>0)state.current=visibleIndex(wrap,items,middle);
+      else if(wrap.scrollHeight>wrap.clientHeight)state.current=0;
+      const rect=items[state.current].getBoundingClientRect();
+      const fraction=(wrap.getBoundingClientRect().top+middle-rect.top)/Math.max(1,rect.height);
+      state.imageAnchor={url:currentFile().url,fraction};
+    }
+    function sortImages(){
+      rememberImage();
+      const path=currentFile()?.path;
+      state.files=sortedFiles();state.current=Math.max(0,state.files.findIndex(f=>f.path===path));
+      render();scheduleSave();
     }
     function renderSingle(){
       if(state.current>=state.files.length) state.current=Math.max(0,state.files.length-1);
       const f=currentFile(); if(!f)return;
-      $('singleImage').src=f.url;
-      $('singleMeta').textContent=`${state.current+1} / ${state.files.length}　${f.name}　${formatSize(f.size)}`;
-      $('singleMeta').title=f.name;
+      $('singleImage').alt=f.name;$('singleImage').src=f.url;
+      updateSingleMeta();
       resetZoom();
+    }
+    function updateSingleMeta(){
+      const file=currentFile(),image=$('singleImage');
+      if(!file||state.mode!=='single')return;
+      const dims=image.complete&&image.naturalWidth?`${image.naturalWidth} × ${image.naturalHeight}　`:'';
+      $('singleMeta').textContent=`${state.current+1} / ${state.files.length}　${dims}${file.name}　${formatSize(file.size)}`;
+      $('singleMeta').title=dims+file.name+'　'+formatSize(file.size);
     }
     function setMode(mode){
       if(mode===state.mode)return;
-      if(state.mode==='continuous') state.scrollY=$('continuousWrap').scrollTop;
-      setImmersive(false);
+      if(state.mode==='continuous')rememberImage();
+      else if(!state.imageAnchor)state.imageAnchor={url:currentFile()?.url,fraction:.5};
       state.mode=mode;
       if(mode==='continuous') stopSlideshow();
       render(); scheduleSave();
     }
     function setImmersive(value){
-      immersive=!!value;document.body.classList.toggle('immersive',immersive);
+      immersive=fullscreen&&value;
+      document.body.classList.toggle('immersive',immersive);
       if(!immersive){clearTimeout(scrollbarTimer);document.body.classList.remove('continuous-scrollbar-active','continuous-scrollbar-near')}
     }
-    function toggleImmersive(){setImmersive(!immersive)}
+    function toggleImmersive(){if(fullscreen)setImmersive(!immersive)}
+    function onFullscreenChanged(enabled){
+      fullscreen=enabled;
+      if(fullscreen){setBookSettings(false);closeBookSidebar()}
+      document.body.classList.toggle('fullscreen',fullscreen);
+      setImmersive(fullscreen);
+      for(const id of ['fullscreenTop','pdfFullscreen','bookFullscreen']){
+        $(id).textContent=fullscreen?'⊠':'⛶';$(id).title=fullscreen?'退出全屏（F11）':'全屏（F11）';
+      }
+      if(currentModule==='image'&&!fullscreen)resetContinuousZoom();
+    }
     function revealContinuousScrollbar(){
       if(!immersive||state.mode!=='continuous')return;
       document.body.classList.add('continuous-scrollbar-active');clearTimeout(scrollbarTimer);
       scrollbarTimer=setTimeout(()=>document.body.classList.remove('continuous-scrollbar-active'),700);
     }
-    function applyContinuousImageSize(image){
-      if(!image)return;
-      const file=state.files[Number(image.dataset.index)],sourceWidth=image.naturalWidth||Number(file?.width)||0;
-      if(!sourceWidth)return;
-      const base=Math.min(sourceWidth,$('continuousWrap').clientWidth);
-      image.style.width=Math.max(1,base*state.continuousZoom)+'px';
+    function markActualSize(id,active){
+      const button=$(id);
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
     }
-    function applyContinuousZoom(){document.querySelectorAll('.continuous-image').forEach(applyContinuousImageSize)}
-    function setContinuousZoom(next,event){
-      const old=state.continuousZoom;
+    function continuousWidth(source,available){
+      const dpr=window.devicePixelRatio;
+      const base=state.continuousActual?source:Math.min(source,available*dpr);
+      return Math.max(1,Math.round(base*state.continuousZoom))/dpr;
+    }
+    function applyContinuousImageSize(image,available=$('continuousWrap').clientWidth){
+      const source=image.naturalWidth||Number(state.files[image.dataset.index]?.width);
+      if(!source||!available)return;
+      const width=continuousWidth(source,available);
+      image.style.width=width+'px';
+      image.classList.toggle('original-pixels',Math.round(width*window.devicePixelRatio)===source);
+    }
+    function applyContinuousZoom(){
+      const width=$('continuousWrap').clientWidth;
+      if(!width||state.mode!=='continuous')return;
+      for(const image of $('continuous').children)applyContinuousImageSize(image,width);
+      markActualSize('continuousActual',state.continuousActual&&state.continuousZoom===1);
+    }
+    function setContinuousZoom(next,event,actual=state.continuousActual){
       next=Math.min(3,Math.max(.25,next));
-      if(Math.abs(next-old)<.001)return;
+      if(Math.abs(next-state.continuousZoom)<.001&&actual===state.continuousActual)return;
       const wrap=$('continuousWrap'),rect=wrap.getBoundingClientRect();
-      const localX=event?event.clientX-rect.left:wrap.clientWidth/2;
-      const localY=event?event.clientY-rect.top:wrap.clientHeight/2;
-      const contentX=wrap.scrollLeft+localX,contentY=wrap.scrollTop+localY,ratio=next/old;
-      state.continuousZoom=next;applyContinuousZoom();
-      requestAnimationFrame(()=>{wrap.scrollLeft=Math.max(0,contentX*ratio-localX);wrap.scrollTop=Math.max(0,contentY*ratio-localY)});
-      showToast('连续阅读缩放 '+Math.round(next*100)+'%');
+      const x=event?.clientX??rect.left+wrap.clientWidth/2,y=event?.clientY??rect.top+wrap.clientHeight/2;
+      // Different source widths give each image a different ratio when switching to 1:1.
+      const items=$('continuous').children,anchor=items[visibleIndex(wrap,items,y-rect.top)];
+      const before=anchor?.getBoundingClientRect();
+      state.continuousZoom=next;state.continuousActual=actual;applyContinuousZoom();
+      if(before?.width&&before.height){
+        const after=anchor.getBoundingClientRect();
+        wrap.scrollLeft+=after.left+(x-before.left)*after.width/before.width-x;
+        wrap.scrollTop+=after.top+(y-before.top)*after.height/before.height-y;
+      }
+      if(event)showToast((actual?'原图缩放 ':'连续阅读缩放 ')+Math.round(next*100)+'%');
     }
-    function resetContinuousZoom(){state.continuousZoom=1;applyContinuousZoom();setTimeout(applyContinuousZoom,140)}
+    function resetContinuousZoom(){setContinuousZoom(1,null,false)}
     function updateDirection(){$('sortDirection').textContent=state.ascending?'正序 ↑':'倒序 ↓'}
     function changeImage(delta){
       if(!state.files.length)return;
       state.current=(state.current+delta+state.files.length)%state.files.length;
       renderSingle(); scheduleSave();
     }
-    function applyTransform(){
-      $('singleImage').style.transform=`translate(calc(-50% + ${state.panX}px),calc(-50% + ${state.panY}px)) scale(${state.zoom})`;
-      $('zoomReset').textContent=Math.round(state.zoom*100)+'%';
+    function singleLayout(){
+      const image=$('singleImage'),file=currentFile();
+      if(!file||state.mode!=='single')return;
+      const w=image.complete&&image.naturalWidth||Number(file.width);
+      const h=image.complete&&image.naturalHeight||Number(file.height);
+      const stage=$('singleStage').getBoundingClientRect(),dpr=window.devicePixelRatio;
+      if(!w||!h||!stage.width||!stage.height)return;
+      // Keep the fitted picture above the bottom controls. Zoom is in screen pixels per source pixel.
+      const height=Math.max(1,stage.height-(immersive?0:68));
+      const fit=Math.min(1,Math.max(1,stage.width-(immersive?0:120))*dpr/w,Math.max(1,height-(immersive?0:12))*dpr/h);
+      return {w,h,stage,dpr,fit,scale:state.zoom??fit,cx:stage.width/2,cy:height/2};
     }
-    function setZoom(next){state.zoom=Math.min(8,Math.max(.2,next));applyTransform()}
-    function resetZoom(){state.zoom=1;state.panX=0;state.panY=0;applyTransform()}
+    function applyTransform(){
+      const layout=singleLayout();if(!layout)return;
+      const {w,h,stage,dpr,scale,cx,cy}=layout;
+      // Size the original image directly. Scaling a pre-rasterized fit layer loses detail.
+      const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+      const left=Math.round((stage.left+cx+state.panX)*dpr-width/2)/dpr-stage.left;
+      const top=Math.round((stage.top+cy+state.panY)*dpr-height/2)/dpr-stage.top;
+      const image=$('singleImage'),style=image.style;
+      image.classList.toggle('original-pixels',width===w&&height===h);
+      style.width=width/dpr+'px';style.height=height/dpr+'px';
+      style.transform=`translate(${left}px,${top}px)`;
+      const percent=scale*100;
+      $('zoomReset').textContent=(percent<1?percent.toFixed(1):Math.round(percent))+'%';
+      markActualSize('singleActual',state.zoom===1);
+    }
+    function setZoom(value,event,relative=false){
+      const layout=singleLayout();if(!layout)return;
+      const {fit,scale,stage,cx,cy}=layout;
+      const next=relative?scale*value:value;
+      state.zoom=Math.min(8,Math.max(Math.min(.1,fit/2),next));
+      const ratio=state.zoom/scale;
+      const overImage=event?.target===$('singleImage');
+      const x=overImage?event.clientX-stage.left-cx:0,y=overImage?event.clientY-stage.top-cy:0;
+      state.panX=x+(state.panX-x)*ratio;state.panY=y+(state.panY-y)*ratio;
+      applyTransform();
+    }
+    function zoomBy(factor,event){setZoom(factor,event,true)}
+    function resetZoom(){state.zoom=null;state.panX=0;state.panY=0;applyTransform()}
+    function setImageActual(actual){
+      if(state.mode==='continuous')setContinuousZoom(1,null,actual);
+      else if(actual)setZoom(1);
+      else resetZoom();
+    }
     function toggleSlideshow(){state.slideshow?stopSlideshow():startSlideshow()}
     function startSlideshow(){
       if(state.mode!=='single'||!state.files.length)return;
@@ -378,29 +694,29 @@
       if(state.slideshow)clearInterval(state.slideshow);state.slideshow=null;
       $('slideshow').classList.remove('active');$('slideshow').textContent='▶ 8 秒';$('slideshowTop').classList.remove('active');$('slideshowTop').textContent='自动播放';
     }
-    function requestDelete(){
-      const f=currentFile();if(!f)return;
-      if(confirm(`确定将“${f.name}”移到 Windows 回收站吗？`))post({action:'deleteFile',path:f.path});
-    }
     function showToast(message,error=false){
       const el=$('toast');el.textContent=message;el.classList.toggle('error',error);el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
     }
 
     function showModule(name){
-      currentModule=name;setImmersive(false);
+      currentModule=name;
       $('home').classList.toggle('hidden',name!=='home');
       $('imageApp').classList.toggle('hidden',name!=='image');
       $('pdfApp').classList.toggle('hidden',name!=='pdf');
       $('bookApp').classList.toggle('hidden',name!=='book');
       document.title=moduleTitles[name]?moduleTitles[name]+' - '+appName:appName;
-      if(name==='image')requestAnimationFrame(()=>{render();applyContinuousZoom()});
+    }
+    function clearImages(){
+      clearTimeout(saveTimer);clearInterval(pixelRatioTimer);stopSlideshow();
+      state.folder='';state.files=[];state.current=0;state.scrollY=0;state.continuousZoom=1;state.continuousActual=false;state.imageAnchor=null;
+      $('folderName').textContent='尚未选择文件夹';$('folderName').title='';
+      $('continuous').replaceChildren();$('singleImage').removeAttribute('src');$('singleMeta').textContent='';
+      render();
     }
     function goHome(){
       commitDocumentSave();resetDocumentSave();
       if(fullscreen)post({action:'exitFullscreen'});
-      cleanupPdf();cleanupBook();stopSlideshow();
-      state.folder='';state.files=[];state.current=0;state.scrollY=0;state.continuousZoom=1;
-      $('folderName').textContent='尚未选择文件夹';$('folderName').title='';render();
+      cleanupPdf();cleanupBook();clearImages();
       post({action:'returnHome'});showModule('home');
     }
 
@@ -409,10 +725,14 @@
       return pdfLibraryPromise;
     }
     async function loadPdf(msg){
-      resetDocumentSave();cleanupPdf();cleanupBook();showModule('pdf');
+      resetDocumentSave();clearImages();cleanupPdf();cleanupBook();showModule('pdf');
       const token=msg.token;
       pdf.path=msg.path;pdf.token=token;pdf.name=msg.name;pdf.url=msg.url;
-      const progress=msg.progress||{};pdf.mode=progress.mode==='single'?'single':'continuous';pdf.page=Math.max(1,Number(progress.page)||1);pdf.zoom=Math.min(3.5,Math.max(.4,Number(progress.zoom)||1));pdf.rotation=((Number(progress.rotation)||0)%360+360)%360;
+      const progress=msg.progress||{};
+      pdf.mode=progress.mode==='single'?'single':'continuous';
+      pdf.page=Math.max(1,Math.round(Number(progress.page)||1));
+      pdf.zoom=Math.min(3.5,Math.max(.4,Number(progress.zoom)||1));
+      pdf.rotation=((Math.round((Number(progress.rotation)||0)/90)*90)%360+360)%360;
       $('pdfName').textContent=msg.name;$('pdfName').title=msg.name;$('pdfEmpty').classList.remove('hidden');
       showToast('正在打开 PDF…');
       try{
@@ -423,75 +743,140 @@
         if(pdf.token!==token)return;
         pdf.document=loadedDocument;pdf.pages=pdf.document.numPages;pdf.page=Math.min(pdf.page,pdf.pages);
         $('pdfPageTotal').textContent='/ '+pdf.pages;$('pdfEmpty').classList.add('hidden');updatePdfToolbar();await renderPdf();
-        if(pdf.token===token)showToast('PDF 已打开');
+        if(pdf.token===token&&$('toast').textContent==='正在打开 PDF…')$('toast').classList.remove('show');
       }catch(error){
         if(pdf.token!==token)return;
-        const password=error?.name==='PasswordException';showToast(password?'暂不支持密码保护的 PDF':'PDF 打开失败：'+(error?.message||'文件可能已损坏'),true);cleanupPdf(true);
+        const password=error?.name==='PasswordException';showToast(password?'暂不支持密码保护的 PDF':'PDF 打开失败：'+(error?.message||'文件可能已损坏'),true);cleanupPdf();
       }
     }
-    function cleanupPdf(keepUi=false){
-      pdf.renderGeneration++;pdf.rebuilding=false;if(pdf.observer){pdf.observer.disconnect();pdf.observer=null}
-      if(pdf.loadingTask){try{pdf.loadingTask.destroy()}catch{}}pdf.loadingTask=null;pdf.document=null;pdf.pages=0;
-      $('pdfContinuous').innerHTML='';$('pdfSingleCanvas').width=0;$('pdfSingleCanvas').height=0;
-      if(!keepUi){pdf.path='';pdf.token='';pdf.name='';pdf.url='';$('pdfName').textContent='尚未选择文件';$('pdfPageTotal').textContent='/ 0';$('pdfEmpty').classList.remove('hidden');$('pdfContinuous').classList.add('hidden');$('pdfSingle').classList.add('hidden')}
+    function releaseCanvas(canvas){
+      canvas._renderTask?.cancel();canvas._renderTask=null;
+      canvas.width=0;canvas.height=0;delete canvas.dataset.rendered;
+    }
+    function stopPdfRendering(){
+      pdf.renderGeneration++;pdf.rebuilding=false;
+      pdf.observer?.disconnect();pdf.observer=null;
+      $('pdfContinuous').querySelectorAll('canvas[data-rendered]').forEach(releaseCanvas);
+      $('pdfContinuous').replaceChildren();
+      releaseCanvas($('pdfSingleCanvas'));
+    }
+    function cleanupPdf(){
+      stopPdfRendering();
+      if(pdf.loadingTask)pdf.loadingTask.destroy().catch(()=>{});
+      pdf.loadingTask=null;pdf.document=null;pdf.pages=0;pdf.page=1;pdf.zoom=1;pdf.rotation=0;pdf.mode='continuous';
+      pdf.path='';pdf.token='';pdf.name='';pdf.url='';
+      $('pdfName').textContent='尚未选择文件';$('pdfName').title='';$('pdfPageTotal').textContent='/ 0';
+      $('pdfEmpty').classList.remove('hidden');$('pdfContinuous').classList.add('hidden');$('pdfSingle').classList.add('hidden');
+      updatePdfToolbar();
     }
     function updatePdfToolbar(){
+      for(const id of ['pdfContinuousMode','pdfSingleMode','pdfZoomReset','pdfRotate','pdfPageInput'])$(id).disabled=!pdf.document;
+      $('pdfZoomIn').disabled=!pdf.document||pdf.zoom>=3.5;
+      $('pdfZoomOut').disabled=!pdf.document||pdf.zoom<=.4;
+      $('pdfPrev').disabled=pdf.page<=1;$('pdfNext').disabled=pdf.page>=pdf.pages;
       $('pdfContinuousMode').classList.toggle('active',pdf.mode==='continuous');$('pdfSingleMode').classList.toggle('active',pdf.mode==='single');
-      $('pdfZoomReset').textContent=Math.round(pdf.zoom*100)+'%';$('pdfPageInput').value=pdf.page||1;
+      $('pdfZoomReset').textContent=Math.round(pdf.zoom*100)+'%';
+      if(document.activeElement!==$('pdfPageInput'))$('pdfPageInput').value=pdf.page||1;
     }
-    async function renderPdf(){
-      if(!pdf.document)return;updatePdfToolbar();
+    function pdfViewport(page){
+      return page.getViewport({scale:pdf.zoom,rotation:(page.rotate+pdf.rotation)%360});
+    }
+    async function renderPdf(preservePosition=false){
+      if(!pdf.document)return;
+      const container=$('pdfContinuous'),holder=container.children[pdf.page-1];
+      const offset=preservePosition&&holder?(container.getBoundingClientRect().top-holder.getBoundingClientRect().top)/holder.offsetHeight:0;
+      stopPdfRendering();updatePdfToolbar();
       $('pdfContinuous').classList.toggle('hidden',pdf.mode!=='continuous');$('pdfSingle').classList.toggle('hidden',pdf.mode!=='single');
-      if(pdf.mode==='continuous')await renderPdfContinuous();else await renderPdfSingle();
-    }
-    async function renderPdfContinuous(){
-      const generation=++pdf.renderGeneration,container=$('pdfContinuous');
-      pdf.rebuilding=true;container.innerHTML='';
-      if(pdf.observer)pdf.observer.disconnect();
-      pdf.observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)renderPdfPage(entry.target.querySelector('canvas'),Number(entry.target.dataset.page),generation)}),{root:container,rootMargin:'900px 0px'});
-      for(let number=1;number<=pdf.pages;number++){
-        if(generation!==pdf.renderGeneration)return;
-        const page=await pdf.document.getPage(number),viewport=page.getViewport({scale:pdf.zoom,rotation:pdf.rotation});
-        const holder=document.createElement('div');holder.className='pdf-page';holder.dataset.page=number;holder.style.width=viewport.width+'px';holder.style.height=viewport.height+'px';holder.innerHTML=`<canvas></canvas><span class="pdf-page-number">${number}</span>`;holder.onclick=toggleImmersive;container.appendChild(holder);pdf.observer.observe(holder);
-      }
-      requestAnimationFrame(()=>{
-        if(generation!==pdf.renderGeneration)return;
-        container.querySelector('[data-page="'+pdf.page+'"]')?.scrollIntoView({block:'start',behavior:'instant'});
-        requestAnimationFrame(()=>{if(generation===pdf.renderGeneration)pdf.rebuilding=false});
-      });
-    }
-    async function renderPdfPage(canvas,number,generation){
-      if(!canvas||canvas.dataset.rendered===String(generation)||generation!==pdf.renderGeneration)return;canvas.dataset.rendered=String(generation);
+      const generation=pdf.renderGeneration;
       try{
-        const page=await pdf.document.getPage(number),viewport=page.getViewport({scale:pdf.zoom,rotation:pdf.rotation}),ratio=Math.min(2,window.devicePixelRatio||1);
-        canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';
-        await page.render({canvasContext:canvas.getContext('2d'),viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]}).promise;
-      }catch{}
+        if(pdf.mode==='single'){
+          const page=await pdf.document.getPage(pdf.page);
+          if(generation!==pdf.renderGeneration)return;
+          const canvas=document.createElement('canvas');
+          canvas.id='pdfSingleCanvas';
+          $('pdfSingleCanvas').replaceWith(canvas);
+          const painting=paintPdfCanvas(canvas,page);
+          if(!preservePosition)$('pdfSingle').scrollTo(0,0);
+          await painting;
+          return;
+        }
+        pdf.rebuilding=true;
+        pdf.observer=new IntersectionObserver(entries=>{
+          if(generation!==pdf.renderGeneration)return;
+          for(const entry of entries){
+            const canvas=entry.target.firstElementChild;
+            if(!entry.isIntersecting){
+              if(canvas.dataset.rendered)releaseCanvas(canvas);
+            }else if(!canvas.dataset.rendered)paintPdfCanvas(canvas,entry.target._page);
+          }
+        },{root:container,rootMargin:'900px 0px'});
+        // Show the requested page as soon as its size is known, even in a long PDF.
+        const fragment=document.createDocumentFragment();
+        for(let number=1;number<=pdf.pages;number++){
+          const page=await pdf.document.getPage(number);
+          if(generation!==pdf.renderGeneration)return;
+          const viewport=pdfViewport(page),node=document.createElement('div');
+          node.className='pdf-page';node.dataset.page=number;node._page=page;
+          node.style.width=viewport.width+'px';node.style.height=viewport.height+'px';
+          node.innerHTML=`<canvas width="0" height="0"></canvas><span class="pdf-page-number">${number}</span>`;
+          fragment.appendChild(node);pdf.observer.observe(node);
+          if(number===pdf.page||number%20===0||number===pdf.pages)container.appendChild(fragment);
+          if(pdf.rebuilding&&container.childElementCount>=pdf.page&&!fragment.childElementCount){
+            const current=container.children[pdf.page-1];
+            const top=pdf.page===1&&!offset?0:current.offsetTop+offset*current.offsetHeight;
+            container.scrollTop=top;
+            pdf.placedTop=container.scrollTop;
+            pdf.rebuilding=number<pdf.pages&&container.scrollTop+1<top;
+          }
+        }
+      }catch(error){
+        if(generation===pdf.renderGeneration){pdf.rebuilding=false;showToast('PDF 页面加载失败：'+error.message,true)}
+      }
     }
-    async function renderPdfSingle(){
-      pdf.rebuilding=false;
-      const generation=++pdf.renderGeneration,page=await pdf.document.getPage(pdf.page);if(generation!==pdf.renderGeneration)return;
-      const viewport=page.getViewport({scale:pdf.zoom,rotation:pdf.rotation}),canvas=$('pdfSingleCanvas'),ratio=Math.min(2,window.devicePixelRatio||1);
-      canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';canvas.onclick=toggleImmersive;
-      await page.render({canvasContext:canvas.getContext('2d'),viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]}).promise;
+    async function paintPdfCanvas(canvas,page){
+      const viewport=pdfViewport(page);
+      // Cap the backing store for large scans while keeping the requested display size.
+      const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(16000000/(viewport.width*viewport.height)),16384/Math.max(viewport.width,viewport.height));
+      canvas.width=Math.max(1,Math.floor(viewport.width*ratio));canvas.height=Math.max(1,Math.floor(viewport.height*ratio));
+      canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';
+      canvas.dataset.rendered='true';
+      try{
+        const task=page.render({canvasContext:canvas.getContext('2d'),viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]});
+        canvas._renderTask=task;await task.promise;
+        if(canvas._renderTask===task)canvas._renderTask=null;
+      }catch(error){
+        if(error.name==='RenderingCancelledException'||!canvas.isConnected)return;
+        delete canvas.dataset.rendered;showToast('PDF 页面渲染失败：'+error.message,true);
+      }
     }
     function updatePdfCurrentPage(){
       if(pdf.rebuilding||pdf.mode!=='continuous'||!pdf.pages)return false;
-      const container=$('pdfContinuous'),center=container.getBoundingClientRect().top+container.clientHeight*.32;
-      let best=pdf.page,distance=Infinity;container.querySelectorAll('.pdf-page').forEach(node=>{const d=Math.abs(node.getBoundingClientRect().top-center);if(d<distance){distance=d;best=Number(node.dataset.page)}});
+      const container=$('pdfContinuous');
+      if(!container.childElementCount)return false;
+      if(container.scrollTop===pdf.placedTop)return false;
+      pdf.placedTop=null;
+      const best=visibleIndex(container,container.children,container.clientHeight*.32)+1;
       if(best===pdf.page)return false;
       pdf.page=best;updatePdfToolbar();return true;
     }
     function setPdfPage(page){
       if(!pdf.document)return;
-      const next=Math.min(pdf.pages,Math.max(1,Math.round(Number(page)||1))),changed=next!==pdf.page;
-      pdf.page=next;updatePdfToolbar();
-      if(pdf.mode==='single')renderPdfSingle();
-      else $('pdfContinuous').querySelector('[data-page="'+pdf.page+'"]')?.scrollIntoView({behavior:'smooth',block:'start'});
+      const next=/^\d+$/.test(String(page).trim())?Math.min(pdf.pages,Math.max(1,Number(page))):pdf.page;
+      const changed=next!==pdf.page;
+      pdf.page=next;$('pdfPageInput').value=next;updatePdfToolbar();
+      if(pdf.mode==='single'){if(changed)renderPdf()}
+      else{
+        const node=$('pdfContinuous').children[next-1];
+        if(node){node.scrollIntoView({behavior:'instant',block:'start'});pdf.placedTop=$('pdfContinuous').scrollTop}
+        else pdf.rebuilding=true;
+      }
       if(changed)savePdfProgress();
     }
-    function setPdfZoom(value){const next=Math.min(3.5,Math.max(.4,value));if(next===pdf.zoom)return;pdf.zoom=next;updatePdfToolbar();renderPdf();savePdfProgress()}
-    function setPdfMode(mode){if(pdf.mode===mode)return;pdf.mode=mode;setImmersive(false);renderPdf();savePdfProgress()}
+    function setPdfZoom(value){
+      const next=Math.min(3.5,Math.max(.4,value));if(next===pdf.zoom)return;
+      pdf.zoom=next;renderPdf(true);savePdfProgress();
+    }
+    function setPdfMode(mode){if(pdf.mode===mode)return;pdf.mode=mode;renderPdf();savePdfProgress()}
     function rotatePdf(){pdf.rotation=(pdf.rotation+90)%360;renderPdf();savePdfProgress()}
     function savePdfProgress(){
       if(!pdf.path||!pdf.document)return;
@@ -513,147 +898,529 @@
     }
     window.readPendingDocumentProgress=()=>pendingDocumentSave;
 
+    const chineseFonts=[
+      ['SimSun','宋体'],['FZNewKai','方正新楷体'],['KaiTi','楷体'],['FangSong','仿宋'],
+      ['Microsoft YaHei','微软雅黑'],['SimHei','黑体'],['STKaiti','华文楷体'],['STSong','华文宋体'],
+      ['STZhongsong','华文中宋'],['STFangsong','华文仿宋'],['STXihei','华文细黑'],
+      ['STXingkai','华文行楷'],['FZYaoTi','方正姚体'],['FZShuTi','方正舒体']
+    ];
+    const latinFonts=['Times New Roman','Georgia','Cambria','Garamond','Palatino Linotype','Arial','Calibri','Verdana','Segoe UI'];
+    const fontFamilies=new Map();
+    let newKaiFace=null;
+    function setupBookFonts(installed,newKaiUrl){
+      const available=new Set(installed);
+      const localKai=installed.filter(name=>/^(方正新楷|FZ(?:XinKai|NewKai|XKT))/i.test(name))
+        .sort((a,b)=>Number(/GBK|18030/i.test(b))-Number(/GBK|18030/i.test(a)))[0];
+      const choices=$('bookChineseFont'),western=$('bookLatinFont');
+      choices.replaceChildren();western.replaceChildren();fontFamilies.clear();
+      if(!available.has('SimSun')&&!available.has('宋体'))choices.add(new Option('系统默认',''));
+      if(!available.has('Times New Roman'))western.add(new Option('系统默认',''));
+      for(const [key,label] of chineseFonts){
+        const family=key==='FZNewKai'?localKai:available.has(key)?key:available.has(label)?label:null;
+        if(!family&&key!=='FZNewKai')continue;
+        const option=new Option(label,key);
+        if(family)fontFamilies.set(key,family);
+        else{
+          option.disabled=true;
+          if(newKaiUrl)option.dataset.loading='true';
+          option.textContent+=newKaiUrl?'（加载中）':'（未安装）';
+        }
+        choices.add(option);
+      }
+      for(const name of latinFonts){
+        if(available.has(name))western.add(new Option(name,name));
+      }
+      if(!newKaiUrl)return;
+      // Use one decoded face for the preview and all same-origin chapter documents.
+      const option=choices.querySelector('[value="FZNewKai"]');
+      // FontFace.family may include CSS quotes. Pass the plain name to readingFontFamily.
+      const familyName='QingxinNewKai';
+      new FontFace(familyName,'url("'+newKaiUrl+'")').load().then(face=>{
+        newKaiFace=face;document.fonts.add(face);fontFamilies.set('FZNewKai',familyName);
+        delete option.dataset.loading;option.disabled=false;option.textContent='方正新楷体';
+        if(book.chineseFont==='FZNewKai'){updateBookToolbar();relayoutBook()}
+      }).catch(()=>{
+        if(localKai)return;
+        delete option.dataset.loading;option.textContent='方正新楷体（加载失败）';
+        if(book.chineseFont==='FZNewKai'){
+          book.chineseFont=choices.options[0].value;
+          updateBookToolbar();relayoutBook();
+        }
+        showToast('方正新楷体加载失败，已改用本机字体',true);
+      });
+    }
+    function preferredFont(select,value){
+      return Array.from(select.options).find(o=>o.value===value&&(!o.disabled||o.dataset.loading))?.value
+        ??select.options[0]?.value??'';
+    }
+    function readingFontFamily(){
+      // Western fonts supply letters and digits before the Chinese font can claim them.
+      const families=[book.latinFont,fontFamilies.get(book.chineseFont),'SimSun','宋体'].filter(Boolean);
+      return [...new Set(families)].map(name=>JSON.stringify(name)).join(',')+',serif';
+    }
     function loadBook(msg){
-      resetDocumentSave();cleanupPdf();cleanupBook();showModule('book');book.path=msg.path;book.token=msg.token;book.name=msg.name;book.kind=msg.kind;book.chapters=msg.chapters||[];
+      resetDocumentSave();clearImages();cleanupPdf();cleanupBook();showModule('book');
+      book.path=msg.path;book.token=msg.token;book.name=msg.name;book.kind=msg.kind;book.chapters=msg.chapters||[];
       const progress=msg.progress||{},pref={...(msg.preferences||{}),...progress};
       book.mode=pref.mode==='paged'?'paged':'continuous';
-      book.chapter=Math.min(book.chapters.length-1,Math.max(0,Number(progress.chapter)||0));book.page=Math.max(0,Number(progress.page)||0);
-      book.fontSize=Math.min(32,Math.max(12,Number(pref.fontSize)||18));book.lineHeight=Math.min(2.5,Math.max(1.2,Number(pref.lineHeight)||1.8));book.pageWidth=[640,760,920].includes(Number(pref.pageWidth))?Number(pref.pageWidth):760;
+      book.chapter=Math.min(book.chapters.length-1,Math.max(0,Math.floor(Number(progress.chapter)||0)));
+      book.page=Math.max(0,Math.floor(Number(progress.page)||0));
+      book.position=progress.position||null;book.atEnd=!!progress.atEnd;
+      book.chineseFont=preferredFont($('bookChineseFont'),pref.chineseFont);
+      book.latinFont=preferredFont($('bookLatinFont'),pref.latinFont);
+      book.fontSize=Math.min(32,Math.max(12,Number(pref.fontSize)||18));
+      book.lineHeight=[1.5,1.8,2.1].includes(Number(pref.lineHeight))?Number(pref.lineHeight):1.8;
+      book.pageWidth=[640,760,920].includes(Number(pref.pageWidth))?Number(pref.pageWidth):760;
       $('bookName').textContent=msg.name;$('bookName').title=msg.name;$('bookEmpty').classList.add('hidden');
-      renderBookToc();renderBook(progress.mode==='continuous'&&progress.scrollTop!=null?Number(progress.scrollTop)||0:undefined);showToast('电子书已打开');
+      renderBookToc();
+      renderBook(progress.mode==='continuous'&&progress.scrollTop!=null?Number(progress.scrollTop)||0:undefined);
     }
     function clearBookScroll(){
-      $('bookScroll').querySelectorAll('iframe').forEach(frame=>{if(frame._resizeObserver)frame._resizeObserver.disconnect()});
-      $('bookScroll').innerHTML='';
+      book.observer?.disconnect();book.observer=null;
+      $('bookScroll').querySelectorAll('iframe').forEach(frame=>frame._resizeObserver?.disconnect());
+      $('bookScroll').replaceChildren();
     }
     function cleanupBook(){
       book.renderGeneration++;book.scrollRestore=null;clearBookScroll();replaceBookPageFrame();
-      $('bookSidebar').classList.add('hidden');book.path='';book.token='';book.name='';book.kind='';book.chapters=[];book.chapter=0;book.page=0;book.pages=1;
-      $('bookName').textContent='尚未选择文件';$('bookStatus').textContent='';$('bookEmpty').classList.remove('hidden');$('bookScroll').classList.add('hidden');$('bookPaged').classList.add('hidden');
+      book.path='';book.token='';book.name='';book.kind='';book.chapters=[];book.chapter=0;book.page=0;book.pages=1;
+      book.position=null;book.target=null;book.atEnd=false;book.loading=false;book.turns=[];
+      closeBookSidebar();setBookSettings(false);$('searchInput').value='';$('searchResults').replaceChildren();$('tocBody').replaceChildren();
+      $('bookName').textContent='尚未选择文件';$('bookName').title='';
+      $('bookEmpty').classList.remove('hidden');$('bookScroll').classList.add('hidden');$('bookPaged').classList.add('hidden');
+      updateBookToolbar();
     }
     function renderBook(scrollTop){
-      if(!book.chapters.length)return;updateBookToolbar();setImmersive(false);
-      $('bookScroll').classList.toggle('hidden',book.mode!=='continuous');$('bookPaged').classList.toggle('hidden',book.mode!=='paged');
+      if(!book.chapters.length)return;
+      book.turns=[];book.loading=false;book.scrollRestore=null;book.placedTop=null;
+      $('bookScroll').classList.toggle('hidden',book.mode!=='continuous');
+      $('bookPaged').classList.toggle('hidden',book.mode!=='paged');
+      updateBookToolbar();
       if(book.mode==='continuous'){replaceBookPageFrame();renderBookContinuous(scrollTop)}
-      else{book.scrollRestore=null;clearBookScroll();renderBookPaged()}
-    }
-    function rerenderBookAtPosition(){
-      const scrollTop=book.scrollRestore?book.scrollRestore.top:$('bookScroll').scrollTop;
-      renderBook(book.mode==='continuous'?scrollTop:undefined);
+      else{clearBookScroll();renderBookPaged()}
     }
     function updateBookToolbar(){
+      const empty=!book.chapters.length;
+      for(const id of ['bookContinuousMode','bookPagedMode','bookToc','bookSearch','bookFormat','bookChineseFont','bookLatinFont','bookLine','bookWidth'])$(id).disabled=empty;
+      $('bookChineseFont').value=book.chineseFont;$('bookLatinFont').value=book.latinFont;
+      $('bookFontPreview').style.fontFamily=readingFontFamily();
+      $('bookFontReset').disabled=empty||($('bookChineseFont').selectedIndex===0&&$('bookLatinFont').selectedIndex===0);
+      $('bookFontOut').disabled=empty||book.fontSize<=12;$('bookFontIn').disabled=empty||book.fontSize>=32;
       $('bookContinuousMode').classList.toggle('active',book.mode==='continuous');$('bookPagedMode').classList.toggle('active',book.mode==='paged');
-      $('bookLine').value=String(book.lineHeight);$('bookWidth').value=String(book.pageWidth);updateBookStatus();
+      $('bookLine').value=String(book.lineHeight);$('bookWidth').value=String(book.pageWidth);
+      $('fontSize').textContent=book.fontSize;
+      $('bookFooter').classList.toggle('hidden',empty);
+      updateBookStatus();
     }
     function chapterSource(chapter){
       if(book.kind==='epub')return {src:chapter.url};
       const paragraphs=String(chapter.text||'').split(/\n{2,}/).map(text=>`<p>${escapeHtml(text).replace(/\n/g,'<br>')}</p>`).join('');
       return {srcdoc:`<!doctype html><html><head><meta charset="utf-8"></head><body>${paragraphs}</body></html>`};
     }
-    function applyFrameSource(frame,chapter){const source=chapterSource(chapter);if(source.src)frame.src=source.src;else frame.srcdoc=source.srcdoc}
+    function applyFrameSource(frame,chapter){
+      frame.title=chapter.title||book.name;
+      const source=chapterSource(chapter);if(source.src)frame.src=source.src;else frame.srcdoc=source.srcdoc;
+    }
     function replaceBookPageFrame(chapter,onLoad){
       const previous=$('bookPageFrame'),frame=document.createElement('iframe');
+      previous._resizeObserver?.disconnect();
       frame.id=previous.id;frame.setAttribute('sandbox','allow-same-origin');
       if(chapter){frame.onload=onLoad;applyFrameSource(frame,chapter)}
       previous.replaceWith(frame);
     }
+    const bookFont='var(--qingyue-reading-font)';
+    const specialText=':is(pre,code,kbd,samp,svg,math)';
+    const proseSelector=`body,body :not(${specialText},${specialText} *)`;
     function injectBookStyle(frame,paged){
-      const doc=frame.contentDocument;if(!doc)return;let style=doc.getElementById('qingyue-reader-style');if(!style){style=doc.createElement('style');style.id='qingyue-reader-style';doc.head.appendChild(style)}
-      const horizontalPadding=Math.max(32,(frame.clientWidth-book.pageWidth)/2);
-      style.textContent=paged
-        ?`html,body{height:100%!important;overflow:hidden!important}body{box-sizing:border-box!important;margin:0!important;padding:36px ${horizontalPadding}px!important;width:${frame.clientWidth}px!important;max-width:none!important;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif!important;font-size:${book.fontSize}px!important;line-height:${book.lineHeight}!important;color:#282b30!important;background:#fff!important;column-width:${Math.min(book.pageWidth,Math.max(300,frame.clientWidth-horizontalPadding*2))}px!important;column-gap:${horizontalPadding*2}px!important;column-fill:auto!important}img,svg,video{max-width:100%!important;height:auto!important}p{margin:.35em 0 1em!important}`
-        :`html{background:#eef1f5!important}body{box-sizing:border-box!important;margin:0 auto!important;padding:42px 52px!important;max-width:${book.pageWidth}px!important;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif!important;font-size:${book.fontSize}px!important;line-height:${book.lineHeight}!important;color:#282b30!important;background:#fff!important}img,svg,video{max-width:100%!important;height:auto!important}p{margin:.35em 0 1em!important}`;
-      if(!doc.__qingYueInputBound){
-        doc.__qingYueInputBound=true;
-        doc.addEventListener('click',event=>{if(!event.target.closest?.('a'))toggleImmersive()});
-        doc.addEventListener('keydown',handleWindowShortcut);
+      const doc=frame.contentDocument;
+      if(!doc?.body)return;
+      if(book.chineseFont==='FZNewKai'&&newKaiFace&&!doc.fonts.has(newKaiFace))doc.fonts.add(newKaiFace);
+      doc.documentElement.style.setProperty('--qingyue-reading-font',readingFontFamily(),'important');
+      if(!doc._readerStyle){
+        doc._readerStyle=doc.createElement('style');doc._readerStyle.id='qingyue-reader-style';doc.head.appendChild(doc._readerStyle);
+        // Inline !important declarations in some EPUBs take precedence over a stylesheet.
+        if(book.kind==='epub'){
+          for(const element of doc.querySelectorAll('body[style],body [style]')){
+            if(element.style.getPropertyPriority('font-family')==='important'&&element.matches(proseSelector))
+              element.style.setProperty('font-family',bookFont,'important');
+          }
+        }
+        doc.addEventListener('click',event=>{
+          if($('bookSettings').classList.contains('open')){setBookSettings(false);event.preventDefault();return}
+          const link=event.target.closest?.('a[href]');
+          if(link){event.preventDefault();navigateBookLink(link.href);return}
+          if(event.defaultPrevented||event.target.closest?.('button,input,textarea,select,video,audio')||!doc.getSelection()?.isCollapsed)return;
+          if(!$('bookSidebar').classList.contains('hidden')){closeBookSidebar();return}
+          if(paged&&event.detail>0){
+            const edge=Math.min(frame.clientWidth*.15,parseFloat(getComputedStyle(doc.body).paddingLeft));
+            if(event.clientX<edge||event.clientX>frame.clientWidth-edge){changeBookPage(event.clientX<edge?-1:1);return}
+          }
+          toggleImmersive();
+        });
+        doc.addEventListener('keydown',handleReaderKey);
+        bindFileDrop(doc);
+      }
+      const side=Math.max(Math.min(42,Math.floor(frame.clientWidth*.075)),(frame.clientWidth-book.pageWidth)/2);
+      const inset=Math.min(40,Math.floor(frame.clientHeight*.08));
+      const common=`
+        html,body{box-sizing:border-box!important;margin:0!important;min-width:0!important;max-width:none!important;
+          min-height:0!important;width:100%!important;border:0!important;background:#fffefa!important;scroll-behavior:auto!important}
+        html{padding:0!important;overflow:hidden!important}
+        @layer reader-font{${proseSelector}{font-family:${bookFont}!important}}
+        body{font-size:${book.fontSize}px!important;
+          line-height:${book.lineHeight}!important;color:#292d34!important;overflow-wrap:anywhere!important}
+        h1,h2,h3{line-height:1.45;break-after:avoid}
+        p{margin:.35em 0 1em!important}pre{white-space:pre-wrap!important}
+        img,svg,video,table{max-width:100%!important}img,svg,video{height:auto!important;object-fit:contain;break-inside:avoid}
+        ::selection{background:#cddfff}::highlight(reader-hit){background:#ffe097;color:#392b12}`;
+      doc._readerStyle.textContent=common+(paged?`
+        html,body{height:100%!important;overflow:hidden!important}
+        body{display:block!important;padding:${inset}px ${side}px!important;column-count:1!important;column-width:auto!important;
+          column-gap:${side*2}px!important;column-fill:auto!important;column-rule:none!important}
+        body>:first-child{break-before:auto!important}
+        img,svg,video{max-height:calc(100vh - ${2*inset}px)!important}`:`
+        html,body{height:auto!important}body{padding:42px ${side}px!important;columns:auto!important}`);
+    }
+
+    // A location in the chapter survives changes in column height, font size and reading mode.
+    function readingNodes(doc){
+      if(doc._readingNodes)return doc._readingNodes;
+      const nodes=[],walk=doc.createTreeWalker(doc.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+      for(let n=walk.nextNode();n;n=walk.nextNode()){
+        if(n.nodeType===3){
+          if(/\S/.test(n.data)&&!n.parentElement.closest('script,style,noscript,svg'))nodes.push(n);
+        }else if(n.matches('img,svg,video'))nodes.push(n);
+      }
+      return doc._readingNodes=nodes;
+    }
+    function locationRect(node,offset=0){
+      if(!node)return null;
+      if(node.nodeType!==3)return node.getBoundingClientRect();
+      const range=node.ownerDocument.createRange();
+      const at=Math.min(node.length-1,Math.max(0,offset));
+      range.setStart(node,at);range.setEnd(node,at+1);
+      return range.getClientRects()[0];
+    }
+    function readPosition(frame,paged){
+      const doc=frame?.contentDocument;
+      if(!doc?.body||!doc._readerStyle)return null;
+      const nodes=readingNodes(doc),top=$('bookScroll').getBoundingClientRect().top-frame.getBoundingClientRect().top;
+      const rtl=paged&&getComputedStyle(doc.body).direction==='rtl';
+      const before=rect=>!rect||(paged?(rtl?rect.left>=frame.clientWidth:rect.right<=0):rect.bottom<=top);
+      // Find the first visible run, then the first visible character within a long paragraph.
+      let low=0,high=nodes.length;
+      while(low<high){
+        const mid=(low+high)>>1,node=nodes[mid];
+        let rect=locationRect(node,node.nodeType===3?node.data.trimEnd().length-1:0);
+        if(!rect){high=mid;continue}
+        if(before(rect))low=mid+1;else high=mid;
+      }
+      for(let index=low;index<nodes.length;index++){
+        const node=nodes[index];
+        let offset=0,end=node.nodeType===3?node.data.trimEnd().length-1:0;
+        if(before(locationRect(node,end)))continue;
+        while(offset<end){
+          const middle=(offset+end)>>1;
+          if(before(locationRect(node,middle)))offset=middle+1;else end=middle;
+        }
+        const rect=locationRect(node,offset);
+        if(rect)return {index,offset,top:paged?0:Math.round(rect.top-top)};
+      }
+      return null;
+    }
+    function highlightMatch(doc,nodes,target){
+      // Search snippets come from plain text. Inline EPUB markup can split a match across text nodes.
+      let start=target.start,end=start+target.length,offset=0;
+      const range=doc.createRange();
+      for(let index=0;index<nodes.length;index++){
+        const node=nodes[index];if(node.nodeType!==3)continue;
+        const length=node.data.replace(/\s/g,'').length;
+        if(offset+length<=start){offset+=length;continue}
+        for(let i=0;i<node.length;i++){
+          if(/\s/.test(node.data[i]))continue;
+          if(offset===start){range.setStart(node,i);book.position={index,offset:i,top:64}}
+          if(++offset===end){
+            range.setEnd(node,i+1);
+            const view=doc.defaultView;
+            if(view.CSS.highlights)view.CSS.highlights.set('reader-hit',new view.Highlight(range));
+            return range.getClientRects()[0];
+          }
+        }
+      }
+      return null;
+    }
+    function targetRect(doc){
+      const nodes=readingNodes(doc),target=book.target;
+      if(target){
+        book.target=null;
+        if(target.length)return highlightMatch(doc,nodes,target);
+        if(target.id){
+          const element=doc.getElementById(target.id)||doc.getElementsByName(target.id)[0];
+          if(element){
+            const index=nodes.findIndex(n=>element.contains(n));
+            if(index>=0)book.position={index,offset:0,top:36};
+            return element.getClientRects()[0];
+          }
+        }
+      }
+      const position=book.position;
+      return position?locationRect(nodes[position.index],position.offset):null;
+    }
+    function navigateBookLink(href){
+      if(book.kind!=='epub')return;
+      try{
+        const url=new URL(href),index=book.chapters.findIndex(chapter=>chapter.url===url.origin+url.pathname);
+        if(index>=0)goToBookChapter(index,url.hash?{id:decodeURIComponent(url.hash.slice(1))}:null);
+      }catch{}
+    }
+    function resizeChapter(frame){
+      const doc=frame.contentDocument;
+      if(!doc?.body)return;
+      const section=frame.parentElement,container=$('bookScroll');
+      const above=Number(section.dataset.chapter)<book.chapter;
+      const oldHeight=section.offsetHeight;
+      const height=Math.max(180,Math.ceil(doc.body.getBoundingClientRect().height),doc.body.scrollHeight);
+      frame.style.height=height+'px';section.style.height=height+'px';
+      if(above&&!book.scrollRestore&&height!==oldHeight){
+        // A preceding chapter may finish loading after a jump to the start of this one.
+        container.scrollTop+=height-oldHeight;
+        book.placedTop=container.scrollTop;
       }
     }
+    function placeBookScroll(){
+      const container=$('bookScroll'),section=container.children[book.chapter];
+      const frame=section?.firstElementChild;
+      if(!frame?.contentDocument?._readerStyle)return;
+      const pos=targetRect(frame.contentDocument);
+      const start=section.getBoundingClientRect().top-container.getBoundingClientRect().top+container.scrollTop;
+      const top=pos?start+pos.top-(book.position?.top??36):book.scrollRestore?.top??(start-24);
+      container.scrollTo({top,behavior:'instant'});
+      book.placedTop=container.scrollTop;
+      book.scrollRestore=null;
+      if(!book.position)book.position=readPosition(frame,false);
+      updateBookStatus();
+    }
     function renderBookContinuous(scrollTop){
-      const container=$('bookScroll'),generation=++book.renderGeneration,chapterIndex=book.chapter;
-      book.scrollRestore={top:scrollTop};
+      const container=$('bookScroll'),generation=++book.renderGeneration;
       clearBookScroll();
-      let remaining=book.chapters.length;
-      book.chapters.forEach((chapter,index)=>{
-        const section=document.createElement('section');section.className='book-chapter';section.dataset.chapter=index;section.style.maxWidth=(book.pageWidth+104)+'px';
-        const frame=document.createElement('iframe');frame.sandbox='allow-same-origin';frame.loading='eager';frame.onload=()=>{
+      const lazy=book.chapters.length>48;
+      let pending=lazy?0:book.chapters.length;
+      book.scrollRestore={top:lazy?undefined:scrollTop};
+      function mount(section){
+        if(section.firstChild||generation!==book.renderGeneration)return;
+        section.style.maxWidth=(book.pageWidth+84)+'px';
+        const chapter=book.chapters[section.dataset.chapter],frame=document.createElement('iframe');
+        frame.setAttribute('sandbox','allow-same-origin');
+        frame.onload=()=>{
           if(!frame.isConnected||generation!==book.renderGeneration)return;
           frame.onload=null;
-          const root=frame.contentDocument?.documentElement;
-          if(root){
-            injectBookStyle(frame,false);
-            const resize=()=>{frame.style.height=Math.max(180,root.scrollHeight)+'px'};
-            resize();frame._resizeObserver=new ResizeObserver(resize);frame._resizeObserver.observe(root);
+          if(frame.contentDocument?.body){
+            injectBookStyle(frame,false);resizeChapter(frame);
+            frame._resizeObserver=new ResizeObserver(()=>{if(frame.isConnected)resizeChapter(frame)});
+            frame._resizeObserver.observe(frame.contentDocument.body);
           }
-          if(--remaining===0)requestAnimationFrame(()=>{
-            if(generation!==book.renderGeneration)return;
-            if(scrollTop!==undefined)container.scrollTo({top:scrollTop,behavior:'instant'});
-            else container.querySelector('[data-chapter="'+chapterIndex+'"]')?.scrollIntoView({block:'start',behavior:'instant'});
-            requestAnimationFrame(()=>{if(generation===book.renderGeneration)book.scrollRestore=null});
-          });
-        };applyFrameSource(frame,chapter);section.appendChild(frame);container.appendChild(section);
+          if(!lazy)pending--;
+          if(!pending&&book.scrollRestore){
+            placeBookScroll();
+            if(!book.scrollRestore&&pendingDocumentSave?.token===book.token)saveBookProgress();
+          }
+        };
+        applyFrameSource(frame,chapter);section.appendChild(frame);
+      }
+      if(lazy){
+        // Large novels can exceed the browser's frame limit. Keep measured spacers for distant chapters.
+        book.observer=new IntersectionObserver(entries=>{
+          if(generation!==book.renderGeneration)return;
+          for(const entry of entries){
+            const section=entry.target;
+            if(entry.isIntersecting)mount(section);
+            else if(Number(section.dataset.chapter)!==book.chapter){
+              section.firstChild?._resizeObserver?.disconnect();section.replaceChildren();
+            }
+          }
+        },{root:container,rootMargin:'1800px 0px'});
+      }
+      const fragment=document.createDocumentFragment();
+      book.chapters.forEach((chapter,index)=>{
+        const section=document.createElement('section');section.className='book-chapter';section.dataset.chapter=index;
+        section.style.maxWidth=(book.pageWidth+84)+'px';
+        if(lazy)section.style.height=Math.max(300,Math.min(100000,Math.ceil(chapter.text.length/36)*32))+'px';
+        fragment.appendChild(section);
       });
+      container.appendChild(fragment);
+      for(const section of container.children){
+        if(lazy){section._mount=()=>mount(section);book.observer.observe(section)}
+        else mount(section);
+      }
+      if(lazy){
+        const section=container.children[book.chapter];
+        container.scrollTop=section.offsetTop-24;mount(section);
+      }
+    }
+    function relayoutBook(){
+      if(!book.chapters.length)return;
+      if(book.mode==='paged'){
+        const frame=$('bookPageFrame');
+        if(!book.loading&&frame.contentDocument?.body)layoutBookPage(frame);
+      }else{
+        for(const frame of $('bookScroll').querySelectorAll('iframe')){
+          frame.parentElement.style.maxWidth=(book.pageWidth+84)+'px';
+          if(frame.contentDocument?._readerStyle){injectBookStyle(frame,false);resizeChapter(frame)}
+        }
+        if(!book.scrollRestore&&book.position)placeBookScroll();
+      }
     }
     function renderBookPaged(){
       const chapter=book.chapters[book.chapter];if(!chapter)return;
       const generation=++book.renderGeneration;
+      book.loading=true;book.pages=1;updateBookStatus();
       replaceBookPageFrame(chapter,event=>{
-        const frame=event.currentTarget,doc=frame.contentDocument;
-        if(!frame.isConnected||generation!==book.renderGeneration||!doc?.body||!frame.clientWidth)return;
-        injectBookStyle(frame,true);
-        const totalWidth=Math.max(doc.body.scrollWidth,doc.documentElement.scrollWidth);
-        book.pages=Math.max(1,Math.ceil(totalWidth/frame.clientWidth));book.page=Math.min(book.page,book.pages-1);
-        frame.contentWindow.scrollTo(book.page*frame.clientWidth,0);updateBookStatus();
+        const frame=event.currentTarget;
+        if(!frame.isConnected||generation!==book.renderGeneration)return;
+        frame.onload=null;book.loading=false;
+        if(!frame.contentDocument?.body){showToast('这一章加载失败，请从目录选择其他章节',true);return}
+        layoutBookPage(frame);
+        const refresh=()=>{
+          if(frame.isConnected&&generation===book.renderGeneration)layoutBookPage(frame);
+        };
+        frame._resizeObserver=new ResizeObserver(refresh);frame._resizeObserver.observe(frame);
+        frame.contentDocument.fonts.ready.then(refresh);
+        if(pendingDocumentSave?.token===book.token)saveBookProgress();
+        while(book.turns.length&&!book.loading)changeBookPage(book.turns.shift());
       });
+    }
+    function layoutBookPage(frame){
+      if(!frame.clientWidth||!frame.clientHeight)return;
+      injectBookStyle(frame,true);
+      const doc=frame.contentDocument,body=doc.body,width=body.clientWidth;
+      if(!width)return;
+      // The columns overflow the body, not the iframe window. Measure and scroll that same element.
+      const direction=getComputedStyle(body).direction==='rtl'?-1:1;
+      book.pages=Math.max(1,Math.round(body.scrollWidth/width));
+      const rect=targetRect(doc);
+      if(book.atEnd)book.page=book.pages-1;
+      else if(rect){
+        const x=direction>0?rect.left:width-rect.right;
+        book.page=Math.floor((direction*body.scrollLeft+x)/width);
+      }
+      book.atEnd=false;
+      book.page=Math.min(book.pages-1,Math.max(0,book.page));
+      body.scrollTo({left:direction*book.page*width,top:0,behavior:'instant'});
+      if(!book.position)book.position=readPosition(frame,true);
       updateBookStatus();
     }
     function changeBookPage(delta){
-      if(book.mode!=='paged')return;let next=book.page+delta;
-      if(next>=0&&next<book.pages){book.page=next;$('bookPageFrame').contentWindow.scrollTo({left:book.page*$('bookPageFrame').clientWidth,behavior:'smooth'})}
-      else if(delta>0&&book.chapter<book.chapters.length-1){book.chapter++;book.page=0;renderBookPaged()}
-      else if(delta<0&&book.chapter>0){book.chapter--;book.page=999999;renderBookPaged()}
-      else return;
-      updateBookStatus();saveBookProgress();
+      if(book.mode!=='paged'||!book.chapters.length)return;
+      if(book.loading){book.turns.push(delta);return}
+      const next=book.page+delta;
+      if(next>=0&&next<book.pages){
+        const frame=$('bookPageFrame'),body=frame.contentDocument.body;
+        book.page=next;
+        body.scrollLeft=(getComputedStyle(body).direction==='rtl'?-1:1)*book.page*body.clientWidth;
+        book.position=readPosition(frame,true);updateBookStatus();
+      }else{
+        const chapter=book.chapter+delta;
+        if(chapter<0||chapter>=book.chapters.length)return;
+        book.chapter=chapter;book.page=0;book.position=null;book.atEnd=delta<0;
+        renderBookPaged();
+      }
+      saveBookProgress();
     }
     function updateBookStatus(){
-      if(!book.chapters.length){$('bookStatus').textContent='';return}const title=book.chapters[book.chapter]?.title||'';
-      $('bookStatus').textContent=book.mode==='paged'?`${book.chapter+1}/${book.chapters.length} · ${book.page+1}/${book.pages}　${title}`:`${book.chapter+1}/${book.chapters.length}　${title}`;
+      const count=book.chapters.length;
+      if(!count){$('bookStatus').textContent='';return}
+      const title=book.chapters[book.chapter]?.title||'',paged=book.mode==='paged';
+      const status=paged?(book.loading?' · 排版中…':` · ${book.page+1}/${book.pages} 页`):'';
+      $('bookStatus').textContent=`${book.chapter+1}/${count} 章${status}　${title}`;
+      $('bookStatus').title=`第 ${book.chapter+1} 章　${title}`+(paged?`　章内第 ${book.page+1} 页，共 ${book.pages} 页`:'');
+      $('bookPrev').disabled=!book.loading&&book.chapter===0&&book.page===0;
+      $('bookNext').disabled=!book.loading&&book.chapter===count-1&&book.page===book.pages-1;
+      const current=$('tocBody').children[book.chapter];
+      if(current&&!current.hasAttribute('aria-current')){
+        $('tocBody').querySelector('[aria-current]')?.removeAttribute('aria-current');current.setAttribute('aria-current','true');
+      }
+      const container=$('bookScroll');
+      const fraction=paged?(book.chapter+(book.loading?0:(book.page+1)/book.pages))/count:
+        (container.scrollTop+container.clientHeight)/Math.max(1,container.scrollHeight);
+      $('bookProgress').style.width=(Math.min(1,fraction)*100)+'%';
+      $('bookHint').textContent=paged?'← → 或轻点页边翻页':'上下滚动';
     }
-    function setBookMode(mode){if(book.mode===mode)return;book.mode=mode;book.page=0;renderBook();saveBookProgress()}
-    function rerenderBookForPreference(){rerenderBookAtPosition();saveBookProgress()}
-    function updateBookPreference(){book.lineHeight=Number($('bookLine').value);book.pageWidth=Number($('bookWidth').value);rerenderBookForPreference()}
+    function setBookMode(mode){
+      if(!book.chapters.length||book.mode===mode)return;
+      book.mode=mode;book.page=0;book.atEnd=false;renderBook();saveBookProgress();
+    }
+    function rerenderBookForPreference(){updateBookToolbar();relayoutBook();saveBookProgress()}
+    function updateBookPreference(){
+      book.chineseFont=preferredFont($('bookChineseFont'),$('bookChineseFont').value);
+      book.latinFont=preferredFont($('bookLatinFont'),$('bookLatinFont').value);
+      book.lineHeight=Number($('bookLine').value);book.pageWidth=Number($('bookWidth').value);
+      rerenderBookForPreference();
+    }
     function renderBookToc(){
       $('tocBody').innerHTML=book.chapters.map((chapter,index)=>`<button class="toc-item" data-chapter="${index}">${index+1}. ${escapeHtml(chapter.title||'未命名章节')}</button>`).join('');
       $('tocBody').querySelectorAll('.toc-item').forEach(button=>button.onclick=()=>goToBookChapter(Number(button.dataset.chapter)));
     }
-    function goToBookChapter(index){
-      book.chapter=Math.min(book.chapters.length-1,Math.max(0,index));book.page=0;$('bookSidebar').classList.add('hidden');
+    function goToBookChapter(index,target=null){
+      book.chapter=Math.min(book.chapters.length-1,Math.max(0,index));book.page=0;
+      book.turns=[];book.position=null;book.atEnd=false;book.target=target;closeBookSidebar();
       if(book.mode==='paged')renderBookPaged();
-      else $('bookScroll').querySelector('[data-chapter="'+book.chapter+'"]')?.scrollIntoView({behavior:'instant',block:'start'});
+      else{
+        const container=$('bookScroll'),section=container.children[book.chapter];
+        container.querySelectorAll('iframe').forEach(frame=>frame.contentWindow.CSS.highlights?.delete('reader-hit'));
+        book.scrollRestore={};section._mount?.();
+        if(!section.firstChild?.contentDocument?._readerStyle)container.scrollTop=section.offsetTop-24;
+        else placeBookScroll();
+      }
       updateBookStatus();saveBookProgress();
     }
+    function closeBookSidebar(){
+      $('bookSidebar').classList.add('hidden');
+      $('bookToc').classList.remove('active');$('bookSearch').classList.remove('active');
+    }
+    function setBookSettings(open){
+      $('bookFormat').setAttribute('aria-expanded',String(open));
+      $('bookSettings').classList.toggle('open',open);
+      if(open)closeBookSidebar();
+    }
     function openBookSidebar(type){
-      $('bookSidebar').classList.remove('hidden');$('sidebarTitle').textContent=type==='search'?'全文搜索':'目录';$('tocBody').classList.toggle('hidden',type==='search');$('searchArea').classList.toggle('hidden',type!=='search');if(type==='search')setTimeout(()=>$('searchInput').focus(),0);
+      if(!book.chapters.length)return;
+      setBookSettings(false);
+      const search=type==='search';
+      $('bookSidebar').classList.remove('hidden');$('sidebarTitle').textContent=search?'全文搜索':'目录';
+      $('tocBody').classList.toggle('hidden',search);$('searchArea').classList.toggle('hidden',!search);
+      $('bookToc').classList.toggle('active',!search);$('bookSearch').classList.toggle('active',search);
+      if(search){$('searchInput').focus();$('searchInput').select()}
+      else $('tocBody').querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
     }
     function searchBook(){
-      const term=$('searchInput').value.trim(),results=[];if(!term){$('searchResults').innerHTML='<div style="padding:12px;color:#70757a">请输入关键词</div>';return}
-      book.chapters.forEach((chapter,index)=>{const text=String(chapter.text||''),lower=text.toLocaleLowerCase(),needle=term.toLocaleLowerCase();let from=0,count=0,pos;while((pos=lower.indexOf(needle,from))>=0&&count<5){results.push({index,title:chapter.title,snippet:text.slice(Math.max(0,pos-28),Math.min(text.length,pos+term.length+48))});from=pos+needle.length;count++}});
-      $('searchResults').innerHTML=results.length?results.slice(0,100).map(result=>`<button class="search-result" data-chapter="${result.index}"><strong>${escapeHtml(result.title||'未命名章节')}</strong><small>${escapeHtml(result.snippet)}</small></button>`).join(''):'<div style="padding:12px;color:#70757a">没有找到匹配内容</div>';
-      $('searchResults').querySelectorAll('.search-result').forEach(button=>button.onclick=()=>goToBookChapter(Number(button.dataset.chapter)));
+      const term=$('searchInput').value.trim(),results=[],needle=term.toLowerCase();
+      if(!term){$('searchResults').textContent='请输入关键词';return}
+      for(let index=0;index<book.chapters.length&&results.length<100;index++){
+        const chapter=book.chapters[index],text=String(chapter.text||''),lower=text.toLowerCase();
+        for(let at=lower.indexOf(needle);at!==-1&&results.length<100;at=lower.indexOf(needle,at+needle.length)){
+          const snippet=escapeHtml(text.slice(Math.max(0,at-28),at))+'<mark>'+escapeHtml(text.slice(at,at+term.length))+'</mark>'+escapeHtml(text.slice(at+term.length,at+term.length+48));
+          results.push({index,title:chapter.title,snippet,at});
+        }
+      }
+      $('searchResults').innerHTML=results.length?results.map(result=>`<button class="search-result" data-chapter="${result.index}"><strong>${escapeHtml(result.title||'未命名章节')}</strong><small>${result.snippet}</small></button>`).join(''):'没有找到匹配内容';
+      $('searchResults').scrollTop=0;
+      $('searchResults').querySelectorAll('.search-result').forEach((button,i)=>button.onclick=()=>{
+        const {index,at}=results[i];
+        const start=book.chapters[index].text.slice(0,at).replace(/\s/g,'').length;
+        goToBookChapter(index,{start,length:term.replace(/\s/g,'').length});
+      });
     }
     function saveBookProgress(){
       if(!book.path)return;
       const scrollTop=book.mode==='continuous'?(book.scrollRestore?book.scrollRestore.top??null:$('bookScroll').scrollTop):0;
-      scheduleDocumentSave(book,{chapter:book.chapter,page:book.page,mode:book.mode,scrollTop},
-        {fontSize:book.fontSize,lineHeight:book.lineHeight,pageWidth:book.pageWidth,mode:book.mode});
+      scheduleDocumentSave(book,{chapter:book.chapter,page:book.page,mode:book.mode,scrollTop,position:book.position,atEnd:book.atEnd},
+        {chineseFont:book.chineseFont,latinFont:book.latinFont,fontSize:book.fontSize,lineHeight:book.lineHeight,pageWidth:book.pageWidth,mode:book.mode});
     }
 
     window.appReceive = msg => {
-      if(msg.type==='ready'){applySettings(msg.settings);render();showModule('home')}
+      if(msg.type==='ready'){setupBookFonts(msg.fonts||[],msg.newKaiUrl);applySettings(msg.settings);render();updateBookToolbar();updatePdfToolbar();showModule('home')}
       else if(msg.type==='folderLoaded'){
-        resetDocumentSave();cleanupPdf();cleanupBook();
+        resetDocumentSave();clearImages();cleanupPdf();cleanupBook();
         showModule('image');
-        setImmersive(false);state.continuousZoom=1;
         state.folder=msg.folder;state.files=msg.files||[];state.current=0;
         const displayName=folderDisplayName(msg.folder);
         $('folderName').textContent=displayName;$('folderName').title=displayName;
@@ -662,61 +1429,91 @@
         if(msg.initialPath){const i=state.files.findIndex(f=>f.path===msg.initialPath);if(i>=0)state.current=i}
         if(msg.openSingle)state.mode='single';
         render();scheduleSave();
+        if(state.files.length)watchImageDisplay();
         showToast(state.files.length?`已载入 ${state.files.length} 张图片`:'这个文件夹中没有支持的图片');
       } else if(msg.type==='folderClosed'){
-        setImmersive(false);stopSlideshow();state.continuousZoom=1;
-        state.folder='';state.files=[];state.current=0;state.scrollY=0;
-        $('folderName').textContent='尚未选择文件夹';$('folderName').title='';
-        render();showToast('已关闭文件夹');
+        clearImages();showToast('已关闭文件夹');
       } else if(msg.type==='pdfLoaded')loadPdf(msg)
       else if(msg.type==='bookLoaded')loadBook(msg)
-      else if(msg.type==='fileDeleted'){
-        const old=state.files.length;state.files=state.files.filter(f=>f.path!==msg.path);if(state.current>=state.files.length)state.current=Math.max(0,state.files.length-1);render();scheduleSave();
-        if(state.files.length<old)showToast('图片已移到回收站');
-      } else if(msg.type==='fullscreenChanged'){
-        fullscreen=!!msg.value;['fullscreenTop','pdfFullscreen','bookFullscreen'].forEach(id=>$(id).textContent=fullscreen?'⊠':'⛶');
-        if(currentModule==='image'){if(!fullscreen)resetContinuousZoom();else setTimeout(applyContinuousZoom,80)}
-        if(currentModule==='pdf'&&pdf.document)setTimeout(renderPdf,80);if(currentModule==='book'&&book.chapters.length)setTimeout(rerenderBookAtPosition,80);
-      } else if(msg.type==='escapePressed')escapeReader();
+      else if(msg.type==='fullscreenChanged')onFullscreenChanged(!!msg.value);
+      else if(msg.type==='escapePressed')escapeReader();
       else if(msg.type==='error')showToast(msg.message||'操作失败',true);
     };
 
     $('homeImage').onclick=()=>showModule('image');$('homePdf').onclick=()=>showModule('pdf');$('homeBook').onclick=()=>showModule('book');
+    // Include the margins around a page, but leave navigation and file controls alone.
+    for(const id of ['continuousWrap','pdfContinuous','pdfSingle','bookScroll','empty','pdfEmpty','bookEmpty']){
+      $(id).addEventListener('click',e=>{
+        if(!e.defaultPrevented&&!e.target.closest('button,a,input,select,textarea'))toggleImmersive();
+      });
+    }
     $('imageHome').onclick=$('pdfHome').onclick=$('bookHome').onclick=goHome;
     $('pdfChoose').onclick=$('pdfEmptyChoose').onclick=()=>post({action:'choosePdf'});
     $('pdfContinuousMode').onclick=()=>setPdfMode('continuous');$('pdfSingleMode').onclick=()=>setPdfMode('single');
     $('pdfZoomOut').onclick=()=>setPdfZoom(pdf.zoom/1.2);$('pdfZoomIn').onclick=()=>setPdfZoom(pdf.zoom*1.2);$('pdfZoomReset').onclick=()=>setPdfZoom(1);$('pdfRotate').onclick=rotatePdf;
     $('pdfPrev').onclick=()=>setPdfPage(pdf.page-1);$('pdfNext').onclick=()=>setPdfPage(pdf.page+1);$('pdfFullscreen').onclick=()=>post({action:'toggleFullscreen'});
-    $('pdfPageInput').onchange=e=>setPdfPage(e.target.value);$('pdfPageInput').onkeydown=e=>{if(e.key==='Enter'){setPdfPage(e.target.value);e.target.blur()}};
+    $('pdfPageInput').onchange=e=>setPdfPage(e.target.value);
+    $('pdfPageInput').onkeydown=e=>{
+      if(e.key==='Enter'){setPdfPage(e.target.value);e.target.blur()}
+      if(e.key==='Escape'){e.preventDefault();e.target.value=pdf.page;e.target.blur()}
+    };
     $('pdfContinuous').addEventListener('scroll',()=>{if(currentModule==='pdf'&&updatePdfCurrentPage())savePdfProgress()},{passive:true});
     $('pdfContinuous').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setPdfZoom(pdf.zoom*(e.deltaY<0?1.12:.89))},{passive:false});
     $('pdfSingle').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setPdfZoom(pdf.zoom*(e.deltaY<0?1.12:.89))},{passive:false});
 
     $('bookChoose').onclick=$('bookEmptyChoose').onclick=()=>post({action:'chooseBook'});
+    $('bookFormat').onclick=()=>setBookSettings(!$('bookSettings').classList.contains('open'));
+    document.addEventListener('pointerdown',e=>{
+      if(!e.target.closest('#bookSettings,#bookFormat'))setBookSettings(false);
+    });
+    matchMedia('(max-width:920px)').addEventListener('change',()=>setBookSettings(false));
     $('bookContinuousMode').onclick=()=>setBookMode('continuous');$('bookPagedMode').onclick=()=>setBookMode('paged');
-    $('bookToc').onclick=()=>openBookSidebar('toc');$('bookSearch').onclick=()=>openBookSidebar('search');$('sidebarClose').onclick=()=>$('bookSidebar').classList.add('hidden');
-    $('searchGo').onclick=searchBook;$('searchInput').onkeydown=e=>{if(e.key==='Enter')searchBook()};
+    $('bookToc').onclick=()=>openBookSidebar('toc');$('bookSearch').onclick=()=>openBookSidebar('search');$('sidebarClose').onclick=closeBookSidebar;
+    $('searchGo').onclick=searchBook;$('searchInput').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')searchBook()};
     $('bookFontOut').onclick=()=>{book.fontSize=Math.max(12,book.fontSize-2);rerenderBookForPreference()};$('bookFontIn').onclick=()=>{book.fontSize=Math.min(32,book.fontSize+2);rerenderBookForPreference()};
-    $('bookLine').onchange=$('bookWidth').onchange=updateBookPreference;$('bookPrev').onclick=()=>changeBookPage(-1);$('bookNext').onclick=()=>changeBookPage(1);$('bookFullscreen').onclick=()=>post({action:'toggleFullscreen'});
+    for(const id of ['bookChineseFont','bookLatinFont','bookLine','bookWidth'])$(id).onchange=updateBookPreference;
+    $('bookFontReset').onclick=()=>{
+      $('bookChineseFont').selectedIndex=$('bookLatinFont').selectedIndex=0;
+      updateBookPreference();
+    };
+    $('bookPrev').onclick=()=>changeBookPage(-1);$('bookNext').onclick=()=>changeBookPage(1);$('bookFullscreen').onclick=()=>post({action:'toggleFullscreen'});
+    $('bookPaged').addEventListener('click',e=>{
+      if(e.target!==$('bookPaged'))return;
+      const frame=$('bookPageFrame').getBoundingClientRect();
+      if(e.clientX<frame.left||e.clientX>frame.right)changeBookPage(e.clientX<frame.left?-1:1);
+      else toggleImmersive();
+    });
     $('bookScroll').addEventListener('scroll',()=>{
       if(currentModule!=='book'||book.mode!=='continuous'||book.scrollRestore)return;
-      const top=$('bookScroll').getBoundingClientRect().top+40;let best=book.chapter,distance=Infinity;
-      $('bookScroll').querySelectorAll('.book-chapter').forEach(node=>{const d=Math.abs(node.getBoundingClientRect().top-top);if(d<distance){distance=d;best=Number(node.dataset.chapter)}});
-      if(best!==book.chapter){book.chapter=best;updateBookStatus()}
+      if(!book.chapters.length)return;
+      const container=$('bookScroll');
+      if(book.placedTop!==null&&Math.abs(container.scrollTop-book.placedTop)<1)return;
+      book.placedTop=null;
+      book.chapter=visibleIndex(container,container.children,48);
+      const section=container.children[book.chapter];
+      section._mount?.();
+      book.position=readPosition(section.firstElementChild,false);
+      updateBookStatus();
       saveBookProgress();
     },{passive:true});
 
     $('chooseBtn').onclick=$('emptyChoose').onclick=()=>post({action:'chooseFolder'});
     $('closeFolder').onclick=()=>post({action:'closeFolder'});
     $('continuousMode').onclick=()=>setMode('continuous');$('singleMode').onclick=()=>setMode('single');
-    $('sortBy').onchange=e=>{state.sortBy=e.target.value;const name=currentFile()?.name;state.files=sortedFiles();state.current=Math.max(0,state.files.findIndex(f=>f.name===name));render();scheduleSave()};
-    $('sortDirection').onclick=()=>{state.ascending=!state.ascending;updateDirection();const name=currentFile()?.name;state.files=sortedFiles();state.current=Math.max(0,state.files.findIndex(f=>f.name===name));render();scheduleSave()};
+    $('sortBy').onchange=e=>{state.sortBy=e.target.value;sortImages()};
+    $('sortDirection').onclick=()=>{state.ascending=!state.ascending;updateDirection();sortImages()};
+    $('singleImage').onload=()=>{updateSingleMeta();applyTransform()};
+    $('singleImage').onerror=()=>{if(currentModule==='image'&&currentFile()&&state.mode==='single')showToast('无法读取图片：'+currentFile().name,true)};
     $('prev').onclick=()=>changeImage(-1);$('next').onclick=()=>changeImage(1);
-    $('zoomOut').onclick=()=>setZoom(state.zoom/1.25);$('zoomIn').onclick=()=>setZoom(state.zoom*1.25);$('zoomReset').onclick=resetZoom;
+    $('zoomOut').onclick=()=>zoomBy(1/1.25);$('zoomIn').onclick=()=>zoomBy(1.25);$('zoomReset').onclick=resetZoom;
+    $('singleActual').onclick=()=>setImageActual(state.zoom!==1);
+    $('continuousActual').onclick=()=>setImageActual(!state.continuousActual||state.continuousZoom!==1);
     $('slideshow').onclick=$('slideshowTop').onclick=toggleSlideshow;
-    $('deleteSingle').onclick=$('deleteTop').onclick=requestDelete;
     $('fullscreenTop').onclick=()=>post({action:'toggleFullscreen'});
-    $('continuousWrap').addEventListener('scroll',()=>{state.scrollY=$('continuousWrap').scrollTop;revealContinuousScrollbar();scheduleSave()},{passive:true});
+    $('continuousWrap').addEventListener('scroll',()=>{
+      if(currentModule!=='image'||state.mode!=='continuous'||!state.files.length)return;
+      state.scrollY=$('continuousWrap').scrollTop;revealContinuousScrollbar();scheduleSave();
+    },{passive:true});
     $('continuousWrap').addEventListener('mousemove',e=>{
       const rect=$('continuousWrap').getBoundingClientRect();
       document.body.classList.toggle('continuous-scrollbar-near',immersive&&state.mode==='continuous'&&e.clientX>=rect.right-28);
@@ -726,8 +1523,11 @@
       if(state.mode!=='continuous'||!e.ctrlKey)return;
       e.preventDefault();setContinuousZoom(state.continuousZoom*(e.deltaY<0?1.12:.89),e);
     },{passive:false});
-    $('singleStage').addEventListener('wheel',e=>{e.preventDefault();setZoom(state.zoom*(e.deltaY<0?1.12:.89))},{passive:false});
-    $('singleStage').addEventListener('dblclick',()=>state.zoom===1?setZoom(2):resetZoom());
+    $('singleStage').addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.12:.89,e)},{passive:false});
+    $('singleStage').addEventListener('dblclick',e=>{
+      if(state.zoom!==null)resetZoom();
+      else setZoom(singleLayout()?.fit===1?2:1,e);
+    });
     const singleStage=$('singleStage');
     singleStage.addEventListener('pointerdown',e=>{
       if(e.button!==0||!e.isPrimary||drag)return;
@@ -751,47 +1551,79 @@
     singleStage.addEventListener('pointerup',finishImagePointer);
     singleStage.addEventListener('pointercancel',finishImagePointer);
     singleStage.addEventListener('lostpointercapture',finishImagePointer);
-    $('singleImage').addEventListener('click',()=>{if(suppressImageClick){suppressImageClick=false;return}toggleImmersive()});
+    singleStage.addEventListener('click',()=>{if(suppressImageClick){suppressImageClick=false;return}toggleImmersive()});
     function escapeReader(){
-      if(immersive){setImmersive(false);return}
+      if($('bookSettings').classList.contains('open')){setBookSettings(false);$('bookFormat').focus();return}
+      if(!$('bookSidebar').classList.contains('hidden')){closeBookSidebar();return}
       if(fullscreen)post({action:'exitFullscreen'});
     }
     function handleWindowShortcut(e){
       if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return false;
-      if(e.key==='Escape'&&(immersive||fullscreen)){
+      if(e.key==='Escape'&&(fullscreen||$('bookSettings').classList.contains('open')||!$('bookSidebar').classList.contains('hidden'))){
         e.preventDefault();if(!e.repeat)escapeReader();
         return true;
       }
       const editing=e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
-      if(currentModule!=='home'&&(e.key==='F11'||(e.key==='f'&&!editing))){
+      if(currentModule!=='home'&&(e.key==='F11'||(e.key.toLowerCase()==='f'&&!editing))){
         e.preventDefault();if(!e.repeat)post({action:'toggleFullscreen'});
         return true;
       }
       return false;
     }
-    document.addEventListener('keydown',e=>{
-      if(handleWindowShortcut(e))return;
-      if(currentModule==='image'&&e.key==='ArrowLeft'&&state.mode==='single'){changeImage(-1);e.preventDefault()}
+    function handleReaderKey(e){
+      if(e.defaultPrevented||e.isComposing||handleWindowShortcut(e))return;
+      if(currentModule==='book'&&book.chapters.length&&e.ctrlKey&&!e.altKey&&e.key.toLowerCase()==='f'){
+        e.preventDefault();openBookSidebar('search');return;
+      }
+      if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+      if(currentModule==='image'&&state.files.length&&(e.key==='1'||e.key==='0')){setImageActual(e.key==='1');e.preventDefault()}
+      else if(currentModule==='image'&&e.key==='ArrowLeft'&&state.mode==='single'){changeImage(-1);e.preventDefault()}
       else if(currentModule==='image'&&e.key==='ArrowRight'&&state.mode==='single'){changeImage(1);e.preventDefault()}
-      else if(currentModule==='image'&&(e.key==='Delete'||e.key==='Backspace')&&state.mode==='single'&&state.files.length){requestDelete();e.preventDefault()}
       else if(currentModule==='image'&&e.key===' '&&state.mode==='single'){toggleSlideshow();e.preventDefault()}
       else if(currentModule==='pdf'&&pdf.mode==='single'&&e.key==='ArrowLeft'){setPdfPage(pdf.page-1);e.preventDefault()}
       else if(currentModule==='pdf'&&pdf.mode==='single'&&e.key==='ArrowRight'){setPdfPage(pdf.page+1);e.preventDefault()}
-      else if(currentModule==='book'&&book.mode==='paged'&&e.key==='ArrowLeft'){changeBookPage(-1);e.preventDefault()}
-      else if(currentModule==='book'&&book.mode==='paged'&&e.key==='ArrowRight'){changeBookPage(1);e.preventDefault()}
-    });
-    document.addEventListener('dragenter',e=>{e.preventDefault();externalDragDepth++;document.body.classList.add('file-dragging')});
-    document.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});
-    document.addEventListener('dragleave',e=>{e.preventDefault();externalDragDepth=Math.max(0,externalDragDepth-1);if(!externalDragDepth)document.body.classList.remove('file-dragging')});
-    document.addEventListener('drop',e=>{
+      else if(currentModule==='book'&&book.mode==='paged'&&['ArrowLeft','PageUp'].includes(e.key)){changeBookPage(-1);e.preventDefault()}
+      else if(currentModule==='book'&&book.mode==='paged'&&['ArrowRight','PageDown'].includes(e.key)){changeBookPage(1);e.preventDefault()}
+    }
+    document.addEventListener('keydown',handleReaderKey);
+    function bindFileDrop(doc){
+      const isFile=e=>e.dataTransfer?.types.includes('Files');
+      doc.addEventListener('dragenter',e=>{if(!isFile(e))return;e.preventDefault();externalDragDepth++;document.body.classList.add('file-dragging')});
+      doc.addEventListener('dragover',e=>{if(!isFile(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+      doc.addEventListener('dragleave',e=>{e.preventDefault();externalDragDepth=Math.max(0,externalDragDepth-1);if(!externalDragDepth)document.body.classList.remove('file-dragging')});
+      doc.addEventListener('drop',dropFiles);
+    }
+    bindFileDrop(document);
+    function dropFiles(e){
       e.preventDefault();externalDragDepth=0;document.body.classList.remove('file-dragging');
+      if(!e.dataTransfer?.types.includes('Files'))return;
       let files=Array.from(e.dataTransfer.items||[]).filter(item=>item.kind==='file').map(item=>item.getAsFile()).filter(Boolean);
       if(!files.length)files=Array.from(e.dataTransfer.files||[]);
       window.__qingYueDroppedFiles=files;
       if(files.length)post({action:'webDrop',count:files.length});else showToast('拖入的内容中没有可读取的项目',true);
-    });
+    }
+    let pixelRatioTimer=0,displayRatio=window.devicePixelRatio;
+    function refreshImageLayout(){
+      displayRatio=window.devicePixelRatio;
+      if(state.mode==='single')applyTransform();
+      else applyContinuousZoom();
+    }
+    const imageObserver=new ResizeObserver(refreshImageLayout);
+    imageObserver.observe(singleStage,{box:'device-pixel-content-box'});
+    imageObserver.observe($('continuousWrap'),{box:'device-pixel-content-box'});
+    function watchImageDisplay(){
+      displayRatio=window.devicePixelRatio;
+      // WebView2 can return to native DPI without a resize or resolution change event.
+      pixelRatioTimer=setInterval(()=>{
+        if(displayRatio!==window.devicePixelRatio)refreshImageLayout();
+      },500);
+    }
     let resizeTimer=0;
-    window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(currentModule==='image')applyContinuousZoom();else if(currentModule==='pdf'&&pdf.document)renderPdf();else if(currentModule==='book'&&book.chapters.length)rerenderBookAtPosition()},80)});
+    window.addEventListener('resize',()=>{
+      clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{
+        if(currentModule==='book'&&book.mode==='continuous')relayoutBook();
+      },80);
+    });
     window.addEventListener('beforeunload',commitDocumentSave);
     post({action:'ready'});
   })();

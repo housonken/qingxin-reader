@@ -59,7 +59,7 @@ Write-Host "ZIP、SHA-256、x64、版本 $version 及许可文件验证通过。
 & (Join-Path $PSScriptRoot 'BuildTestFixtures.ps1')
 $pwsh = Join-Path $PSHOME 'pwsh.exe'
 $failed = @()
-foreach ($name in @('TestWindowAndBrand.ps1', 'TestBugRegression.ps1', 'TestExitBehavior.ps1')) {
+foreach ($name in @('TestWindowAndBrand.ps1', 'TestBugRegression.ps1', 'TestImageClarity.ps1', 'TestReadingFlow.ps1', 'TestExitBehavior.ps1')) {
     $testArgs = @('-NoProfile', '-File', (Join-Path $PSScriptRoot $name), '-AppPath', $exe)
     if ($name -eq 'TestWindowAndBrand.ps1' -and $ExpectedDpi) { $testArgs += @('-ExpectedDpi', $ExpectedDpi) }
     & $pwsh @testArgs
